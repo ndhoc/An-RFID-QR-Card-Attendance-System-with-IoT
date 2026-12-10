@@ -14,9 +14,9 @@
 
 | Ngày | Công việc | Kết quả hoặc bằng chứng | Giờ thực tế |
 | --- | --- | --- | ---: |
-| 08/12/2026 | Tìm hiểu AWS IoT Core và AWS Lambda | Reader gửi các gói tin điểm danh đến AWS Lambda function thông qua Message Routing - Rule | 1.5 |
-| 09/12/2026 | Tìm hiểu Amazon DynamoDB và Amazon S3 | Khởi tạo các bảng dữ lieu trên DynamoDB và lưu báo cáo .csv vào S3 | 1.5 |
-| 09/12/2026 | Khởi tạo các bảng dữ liệu trên DynamoDB và lưu báo cáo .csv vào S3 | | 1 |
+| 08/12/2026 | Tìm hiểu AWS IoT Core và AWS Lambda | Biêt cách Reader gửi các gói tin điểm danh đến AWS Lambda function thông qua Message Routing - Rule | 1.5 |
+| 09/12/2026 | Tìm hiểu Amazon DynamoDB và Amazon S3 | Biêt cách khởi tạo các bảng dữ lieu trên DynamoDB và lưu báo cáo .csv vào S3 | 1.5 |
+| 09/12/2026 | Thử sáu dịch vụ trên Learner Lab | Thực hiện các bài thực hành về các dịch vụ trên AWS Lab Learner | 1 |
 | 10/12/2026 | Xây dựng thử nghiệm luồng điểm danh và luồng báo cáo như trong mô tả | Bổ sung kết quả kiểm tra tại `us-east-1`, lỗi gặp phải và minh chứng trong [services-tv2.md](../services-tv2.md) | 2 |
 | 10/12/2026 | Hoàn thiện sơ đồ, ví dụ lượt quét và bảng kết quả kiểm tra | Bổ sung kết quả: hoàn thiện sơ đồ, 3 luồng hệ thống và rà soát [services-tv2.md](../services-tv2.md) | 2 |
 | | **Tổng giờ tuần 1 cho W1-02** | | **8** |
