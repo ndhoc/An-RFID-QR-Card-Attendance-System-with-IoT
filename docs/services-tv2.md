@@ -148,6 +148,6 @@ Trong ví dụ này, đầu đọc `reader-01` gửi một lượt quét giả l
 
 ## Kết quả kiểm tra:
 
-- [Thử nghiêm luồng đọc ghi IoT Core và Lambda](docs\evidence\week-1\w1-02-IoT-Core-Lambda.pdf)
-- [Thử nghiệm luư luợt điêm danh vào DynamoDB](docs\evidence\week-1\w1-02-Lambda-DynamoDB.pdf)
-- [Tạo API Gateway, tạo báo cáo hàng tháng và lưu vào S3 và gửi thông báo qua SNS](docs\evidence\week-1\w1-02-API-Gateway-S3-SNS.pdf)
+- [Thử nghiêm luồng đọc ghi IoT Core và Lambda](evidence\week-1\w1-02-IoT-Core-Lambda.pdf)
+- [Thử nghiệm luư luợt điêm danh vào DynamoDB](evidence\week-1\w1-02-Lambda-DynamoDB.pdf)
+- [Tạo API Gateway, tạo báo cáo hàng tháng và lưu vào S3 và gửi thông báo qua SNS](evidence\week-1\w1-02-API-Gateway-S3-SNS.pdf)
