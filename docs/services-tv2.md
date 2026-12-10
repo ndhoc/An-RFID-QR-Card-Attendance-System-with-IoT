@@ -1,5 +1,7 @@
 # Tìm hiểu 6 dịch vụ AWS — TV2
 
+Các mục công việc tuần 1 của TV2 được ghi từ 08/12/2026 đến 10/12/2026. [Nhật ký công việc tuần 1 của TV2](worklog/worklog-week-1.md#worklog-tuần-1--tv2)
+
 
 ### 1 AWS IoT Core
 

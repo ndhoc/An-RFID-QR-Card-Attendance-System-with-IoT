@@ -36,4 +36,4 @@ flowchart LR
 ## Minh chứng tuần 1
 
 - TV1 ghi lại kết quả thử từng dịch vụ, gồm topic MQTT, ghi và đọc DynamoDB, gọi Lambda qua API Gateway, lưu CSV và nhận email SNS. [Kết quả Learner Lab của TV1](services-tv1.md#kiểm-tra-trên-learner-lab)
-- TV2 thử các luồng kết nối giữa dịch vụ bằng dữ liệu mẫu. [IoT Core và Lambda](evidence/week-1/w1-02-IoT-Core-Lambda.pdf) · [Lambda và DynamoDB](evidence/week-1/w1-02-Lambda-DynamoDB.pdf) · [API Gateway, Lambda, S3 và SNS](evidence/week-1/w1-02-API-Gateway-S3-SNS.pdf)
+- TV2 thử các luồng kết nối giữa dịch vụ bằng dữ liệu mẫu. Nhật ký công việc của TV2 ghi các mục từ 08/12/2026 đến 10/12/2026. [Worklog TV2](worklog/worklog-week-1.md#worklog-tuần-1--tv2) · [IoT Core và Lambda](evidence/week-1/w1-02-IoT-Core-Lambda.pdf) · [Lambda và DynamoDB](evidence/week-1/w1-02-Lambda-DynamoDB.pdf) · [API Gateway, Lambda, S3 và SNS](evidence/week-1/w1-02-API-Gateway-S3-SNS.pdf)
