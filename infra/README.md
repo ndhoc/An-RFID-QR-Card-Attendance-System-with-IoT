@@ -24,4 +24,4 @@ python infra/setup_s3.py --bucket <ten-bucket> --region us-east-1
 - **Tags:** `Project = RFID-QR-Attendance`, `Owner = cloud-attendance-team`
 
 ## 3. Minh chứng:
-- [evidence.pdf](.\evidence.pdf)
+- [evidence.pdf](https://github.com/ndhoc/An-RFID-QR-Card-Attendance-System-with-IoT/blob/infra/w1-04-s3-bucket/infra/evidence.pdf)
