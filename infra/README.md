@@ -36,11 +36,19 @@ python infra/setup_s3.py --bucket <ten-bucket> --region us-east-1
 pip install -r infra/requirements.txt
 ```
 
-2. Chạy script (tạo cả hai bảng hoặc chỉ định bảng cụ thể):
+2. Chạy script tạo bảng (tạo cả hai bảng hoặc chỉ định bảng cụ thể):
 
 ```bash
 python infra/setup_dynamodb.py --tables AttendanceCredentials AttendanceRecords --region us-east-1
 ```
+
+3. (Tuỳ chọn) Nhập dữ liệu mẫu cho 5 nhân viên bằng script riêng:
+
+```bash
+python infra/seed_dynamodb.py --tables AttendanceCredentials AttendanceRecords --region us-east-1
+```
+
+Script `seed_dynamodb.py` sẽ ghi 5 item vào `AttendanceCredentials` và 5 bản ghi điểm danh vào `AttendanceRecords`. Nếu item đã tồn tại (trùng khóa chính) thì sẽ bị bỏ qua để tránh ghi đè dữ liệu thực.
 
 ## 2. Thông tin bảng
 
