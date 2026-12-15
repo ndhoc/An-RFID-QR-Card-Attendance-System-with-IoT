@@ -50,6 +50,8 @@ python infra/seed_dynamodb.py --tables AttendanceCredentials AttendanceRecords -
 
 Script `seed_dynamodb.py` sẽ ghi 5 item vào `AttendanceCredentials` và 5 bản ghi điểm danh vào `AttendanceRecords`. Nếu item đã tồn tại (trùng khóa chính) thì sẽ bị bỏ qua để tránh ghi đè dữ liệu thực.
 
+Từ W2-03, các bản ghi mẫu mới dùng `recordKey = {credentialKey}#{YYYY-MM-DD}#{MORNING|AFTERNOON}` và `status = ON_TIME|LATE`. Script không xóa hoặc chuyển đổi các bản ghi mẫu cũ đã tạo trước khi đổi định dạng khóa. Nếu chạy lại trên cùng Learner Lab, bản ghi cũ vẫn còn và 5 bản ghi theo định dạng mới có thể được thêm vào; kiểm tra dữ liệu trước khi dùng bảng để thử chống trùng.
+
 ## 2. Thông tin bảng
 
 - **AttendanceCredentials:** Partition key `credentialKey` (String)
