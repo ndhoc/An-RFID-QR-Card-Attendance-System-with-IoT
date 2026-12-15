@@ -1,0 +1,131 @@
+"""Process RFID/QR scan events into one attendance record per employee, day and shift."""
+
+from __future__ import annotations
+
+import os
+from datetime import datetime, time, timedelta, timezone
+from typing import Any
+
+import boto3
+from boto3.dynamodb.conditions import Attr
+from botocore.exceptions import ClientError
+
+
+VN_TIMEZONE = timezone(timedelta(hours=7))
+REQUIRED_FIELDS = ("eventId", "deviceId", "credentialType", "credentialId", "scannedAt")
+CREDENTIAL_TABLE = os.environ.get("CREDENTIAL_TABLE", "AttendanceCredentials")
+RECORDS_TABLE = os.environ.get("RECORDS_TABLE", "AttendanceRecords")
+
+
+def _invalid(message: str) -> dict[str, str]:
+    return {"status": "INVALID_PAYLOAD", "message": message}
+
+
+def _parse_event(event: Any) -> tuple[dict[str, str], datetime] | dict[str, str]:
+    if not isinstance(event, dict):
+        return _invalid("Event must be a JSON object")
+
+    for field in REQUIRED_FIELDS:
+        if not isinstance(event.get(field), str) or not event[field].strip():
+            return _invalid(f"Missing or invalid field: {field}")
+
+    if event["credentialType"] not in ("RFID", "QR"):
+        return _invalid("credentialType must be RFID or QR")
+
+    try:
+        scanned_at = datetime.fromisoformat(event["scannedAt"].replace("Z", "+00:00"))
+    except ValueError:
+        return _invalid("scannedAt must be an ISO 8601 UTC timestamp")
+    if scanned_at.tzinfo is None or scanned_at.utcoffset() != timedelta(0):
+        return _invalid("scannedAt must include the UTC timezone")
+
+    return ({field: event[field].strip() for field in REQUIRED_FIELDS}, scanned_at)
+
+
+def _shift_and_status(local_time: time) -> tuple[str, str] | None:
+    if time(6) <= local_time < time(11):
+        return "MORNING", "LATE" if local_time > time(7, 5) else "ON_TIME"
+    if time(12) <= local_time < time(17):
+        return "AFTERNOON", "LATE" if local_time > time(13, 5) else "ON_TIME"
+    return None
+
+
+def _find_credential(table: Any, credential_type: str, credential_id: str) -> list[dict[str, Any]]:
+    field = "cardId" if credential_type == "RFID" else "qrCode"
+    matches: list[dict[str, Any]] = []
+    scan_args: dict[str, Any] = {
+        "FilterExpression": Attr(field).eq(credential_id),
+        "ConsistentRead": True,
+    }
+
+    while True:
+        page = table.scan(**scan_args)
+        matches.extend(page.get("Items", []))
+        if len(matches) > 1 or "LastEvaluatedKey" not in page:
+            return matches
+        scan_args["ExclusiveStartKey"] = page["LastEvaluatedKey"]
+
+
+def lambda_handler(event: Any, context: Any) -> dict[str, Any]:
+    """Accept the JSON payload selected by an IoT Rule or a direct Lambda test."""
+    parsed = _parse_event(event)
+    if isinstance(parsed, dict):
+        return parsed
+    payload, scanned_at = parsed
+
+    local_at = scanned_at.astimezone(VN_TIMEZONE)
+    shift_result = _shift_and_status(local_at.time())
+    if shift_result is None:
+        return {"status": "OUTSIDE_SHIFT", "message": "Scan is outside check-in hours"}
+    shift, status = shift_result
+
+    db = boto3.resource("dynamodb")
+    credentials = _find_credential(
+        db.Table(CREDENTIAL_TABLE), payload["credentialType"], payload["credentialId"]
+    )
+    if not credentials:
+        return {"status": "UNKNOWN_CREDENTIAL", "message": "Scan code was not found"}
+    if len(credentials) > 1:
+        return {"status": "AMBIGUOUS_CREDENTIAL", "message": "Scan code matches multiple employees"}
+
+    credential = credentials[0]
+    if credential.get("active") is not True:
+        return {"status": "INACTIVE_CREDENTIAL", "message": "Credential is inactive"}
+
+    credential_key = credential["credentialKey"]
+    month_key = local_at.strftime("%Y-%m")
+    record_key = f"{credential_key}#{local_at:%Y-%m-%d}#{shift}"
+    record = {
+        "monthKey": month_key,
+        "recordKey": record_key,
+        "credentialKey": credential_key,
+        "shift": shift,
+        "checkIn": local_at.isoformat(timespec="seconds"),
+        "checkOut": None,
+        "status": status,
+        "note": "",
+        "eventId": payload["eventId"],
+        "deviceId": payload["deviceId"],
+        "credentialType": payload["credentialType"],
+        "credentialId": payload["credentialId"],
+        "scannedAt": scanned_at.isoformat(timespec="seconds").replace("+00:00", "Z"),
+    }
+
+    try:
+        db.Table(RECORDS_TABLE).put_item(
+            Item=record,
+            ConditionExpression="attribute_not_exists(monthKey)",
+        )
+    except ClientError as exc:
+        if exc.response.get("Error", {}).get("Code") == "ConditionalCheckFailedException":
+            return {"status": "DUPLICATE", "recordKey": record_key}
+        raise
+
+    return {
+        "status": status,
+        "credentialKey": credential_key,
+        "shift": shift,
+        "monthKey": month_key,
+        "recordKey": record_key,
+        "checkIn": record["checkIn"],
+    }

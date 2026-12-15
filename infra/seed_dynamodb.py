@@ -1,4 +1,4 @@
-"""Script nhap du lieu mau (seed) cho 5 nhan vien vao DynamoDB tables: AttendanceCredentials va AttendanceRecords."""
+"""Seed 5 credentials va 5 ban ghi check-in mau vao DynamoDB."""
 
 from __future__ import annotations
 
@@ -60,52 +60,57 @@ TABLES = {
         ],
     },
     "AttendanceRecords": {
-        "KeyConditionAttribute": "recordKey",
+        "KeyConditionAttribute": "monthKey",
         "Items": [
             {
                 "monthKey": "2026-12",
-                "recordKey": "emp-001#2026-12-10#08:05",
+                "recordKey": "emp-001#2026-12-10#MORNING",
                 "credentialKey": "emp-001",
-                "checkIn": "2026-12-10T08:05:00+07:00",
-                "checkOut": "2026-12-10T17:30:00+07:00",
-                "status": "Present",
+                "shift": "MORNING",
+                "checkIn": "2026-12-10T07:05:00+07:00",
+                "checkOut": None,
+                "status": "ON_TIME",
                 "note": "",
             },
             {
                 "monthKey": "2026-12",
-                "recordKey": "emp-002#2026-12-10#08:12",
+                "recordKey": "emp-001#2026-12-10#AFTERNOON",
+                "credentialKey": "emp-001",
+                "shift": "AFTERNOON",
+                "checkIn": "2026-12-10T13:06:00+07:00",
+                "checkOut": None,
+                "status": "LATE",
+                "note": "",
+            },
+            {
+                "monthKey": "2026-12",
+                "recordKey": "emp-002#2026-12-10#MORNING",
                 "credentialKey": "emp-002",
-                "checkIn": "2026-12-10T08:12:00+07:00",
-                "checkOut": "2026-12-10T17:45:00+07:00",
-                "status": "Late",
-                "note": "Mat di den muon",
-            },
-            {
-                "monthKey": "2026-12",
-                "recordKey": "emp-003#2026-12-10#07:55",
-                "credentialKey": "emp-003",
-                "checkIn": "2026-12-10T07:55:00+07:00",
-                "checkOut": "2026-12-10T17:20:00+07:00",
-                "status": "Present",
+                "shift": "MORNING",
+                "checkIn": "2026-12-10T07:12:00+07:00",
+                "checkOut": None,
+                "status": "LATE",
                 "note": "",
             },
             {
                 "monthKey": "2026-12",
-                "recordKey": "emp-004#2026-12-10#08:00",
-                "credentialKey": "emp-004",
-                "checkIn": "2026-12-10T08:00:00+07:00",
+                "recordKey": "emp-003#2026-12-10#MORNING",
+                "credentialKey": "emp-003",
+                "shift": "MORNING",
+                "checkIn": "2026-12-10T06:55:00+07:00",
                 "checkOut": None,
-                "status": "Present",
-                "note": "Dang lam viec",
+                "status": "ON_TIME",
+                "note": "",
             },
             {
                 "monthKey": "2026-12",
-                "recordKey": "emp-005#2026-12-10#09:00",
-                "credentialKey": "emp-005",
-                "checkIn": None,
+                "recordKey": "emp-004#2026-12-10#AFTERNOON",
+                "credentialKey": "emp-004",
+                "shift": "AFTERNOON",
+                "checkIn": "2026-12-10T13:00:00+07:00",
                 "checkOut": None,
-                "status": "Absent",
-                "note": "Nghi phep",
+                "status": "ON_TIME",
+                "note": "",
             },
         ],
     },
@@ -150,7 +155,7 @@ def seed_data(db, table: str, items: list[dict]) -> int:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Nhap du lieu mau (seed) cho DynamoDB tables W1-04.")
+    parser = argparse.ArgumentParser(description="Nhap du lieu mau (seed) cho DynamoDB tables W2-01.")
     parser.add_argument(
         "--tables",
         nargs="+",

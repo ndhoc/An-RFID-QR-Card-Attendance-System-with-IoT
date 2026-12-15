@@ -36,24 +36,37 @@ Lưu bản ghi điểm danh theo tháng, cho phép truy vấn nhanh tất cả c
 
 | Thuộc tính | Kiểu | Khóa | Mô tả |
 |------------|------|------|-------|
-| monthKey | String | Partition key (HASH) | Tháng điểm danh định dạng `YYYY-MM`, ví dụ `2026-12` |
-| recordKey | String | Sort key (RANGE) | Mã định danh bản ghi, định dạng `{credentialKey}#{YYYY-MM-DD}#{HH:mm}`, ví dụ `emp-001#2026-12-10#08:05` |
+| monthKey | String | Partition key (HASH) | Tháng theo giờ Việt Nam, định dạng `YYYY-MM`, ví dụ `2026-12` |
+| recordKey | String | Sort key (RANGE) | `{credentialKey}#{YYYY-MM-DD}#{shift}`, ví dụ `emp-001#2026-12-10#MORNING` |
 | credentialKey | String | - | Tham chiếu credential của người điểm danh |
+| shift | String | - | `MORNING` hoặc `AFTERNOON` |
 | checkIn | String | - | Thời gian check-in (ISO 8601 UTC+7) |
 | checkOut | String | - | Thời gian check-out (ISO 8601 UTC+7), null nếu chưa ra về |
-| status | String | - | Trạng thái: `Present`, `Late`, `Absent` |
+| status | String | - | Trạng thái check-in: `ON_TIME` hoặc `LATE` |
 | note | String | - | Ghi chú thêm |
+| eventId | String | - | ID duy nhất của sự kiện quét từ reader |
+| deviceId | String | - | Thing/MQTT client ID của reader |
+| credentialType | String | - | `RFID` hoặc `QR` |
+| credentialId | String | - | Mã thẻ RFID hoặc giá trị mã QR đã quét |
+| scannedAt | String | - | Thời điểm quét gốc (ISO 8601 UTC) |
+
+Một nhân viên chỉ có một `recordKey` cho mỗi ngày và ca. Lambda ghi bằng `PutItem` với điều kiện `attribute_not_exists(monthKey)`; nếu item cùng `monthKey` và `recordKey` đã tồn tại, lần quét tiếp theo bị từ chối và không ghi đè.
+
+Ca sáng nhận check-in từ 06:00 đến trước 11:00, ca chiều từ 12:00 đến trước 17:00 theo giờ Việt Nam. Đúng 07:05 hoặc 13:05 vẫn là `ON_TIME`; sau các mốc đó là `LATE`. Lambda chỉ ghi bản ghi cho credential còn hiệu lực.
+
+Với bảng hiện tại, `cardId` và `qrCode` không phải khóa hoặc chỉ mục. Lambda dùng `Scan` với bộ lọc tương ứng để tìm credential; cách này phù hợp dữ liệu mẫu nhỏ nhưng cần chỉ mục hoặc cấu trúc tra cứu khác khi số nhân viên tăng.
 
 ### Item mẫu
 
 ```json
 {
   "monthKey": {"S": "2026-12"},
-  "recordKey": {"S": "emp-001#2026-12-10#08:05"},
+  "recordKey": {"S": "emp-001#2026-12-10#MORNING"},
   "credentialKey": {"S": "emp-001"},
-  "checkIn": {"S": "2026-12-10T08:05:00+07:00"},
-  "checkOut": {"S": "2026-12-10T17:30:00+07:00"},
-  "status": {"S": "Present"},
+  "shift": {"S": "MORNING"},
+  "checkIn": {"S": "2026-12-10T07:05:00+07:00"},
+  "checkOut": {"NULL": true},
+  "status": {"S": "ON_TIME"},
   "note": {"S": ""}
 }
 ```
