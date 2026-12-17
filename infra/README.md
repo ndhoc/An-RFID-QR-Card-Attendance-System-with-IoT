@@ -61,7 +61,7 @@ Từ W2-03, các bản ghi mẫu mới dùng `recordKey = {credentialKey}#{YYYY-
 - **Tags:** `Project = RFID-QR-Attendance`, `Owner = cloud-attendance-team`
 
 ## 3. Minh chứng:
-- [Minh chứng đã tạo các bảng AttendanceCredentials và AttendanceRecords trong DynamoDB](dynamodb_evidence.pdf)
+- [Minh chứng đã thiết lập S3 Bucket và tạo các bảng AttendanceCredentials và AttendanceRecords trong DynamoDB](evidence.pdf)
 
 # Chuyển sự kiện MQTT tới Lambda (W2-04, Issue #13)
 
