@@ -62,3 +62,68 @@ Từ W2-03, các bản ghi mẫu mới dùng `recordKey = {credentialKey}#{YYYY-
 
 ## 3. Minh chứng:
 - [Minh chứng đã tạo các bảng AttendanceCredentials và AttendanceRecords trong DynamoDB](dynamodb_evidence.pdf)
+
+# Chuyển sự kiện MQTT tới Lambda (W2-04, Issue #13)
+
+Rule `attendance_scans_to_lambda` ở `us-east-1` dùng SQL phiên bản `2016-03-23`.
+Câu lệnh `SELECT * FROM 'attendance/scans'` chuyển toàn bộ payload của reader đến
+Lambda `rfid-qr-attendance-processor`. Lambda kiểm tra ca và ghi vào `AttendanceRecords`.
+
+## Tạo rule trong Learner Lab mới
+
+Nếu rule đã **Active**, chuyển đến phần kiểm tra. Khi triển khai mới, tạo hai bảng,
+nạp dữ liệu nhân viên và [triển khai Lambda với LabRole](../lambda/README.md) trước.
+Quyền cho IoT Core gọi Lambda được cấp trực tiếp trên function, không cần tạo IAM role mới.
+
+Chạy khối Bash sau trong CloudShell từ thư mục gốc của repo. Lệnh `sed` thay
+`<ACCOUNT_ID>` trong [mẫu JSON](iot-rule.json) bằng ID tài khoản lab hiện tại khi gửi cho AWS.
+
+```bash
+(
+  set -eu
+  region=us-east-1
+  rule=attendance_scans_to_lambda
+  account=$(aws sts get-caller-identity --query Account --output text)
+  rule_arn="arn:aws:iot:$region:$account:rule/$rule"
+  payload=$(sed "s/<ACCOUNT_ID>/$account/g" infra/iot-rule.json)
+
+  aws lambda add-permission --region "$region" \
+    --function-name rfid-qr-attendance-processor --statement-id "$rule" \
+    --principal iot.amazonaws.com --action lambda:InvokeFunction \
+    --source-arn "$rule_arn" --source-account "$account"
+
+  aws iot create-topic-rule --region "$region" --rule-name "$rule" \
+    --topic-rule-payload "$payload"
+  aws iot tag-resource --region "$region" --resource-arn "$rule_arn" \
+    --tags Key=Project,Value=RFID-QR-Attendance Key=Owner,Value=cloud-attendance-team
+)
+```
+
+## Kiểm tra luồng chấm công
+
+1. Trong **IoT Core → Message routing → Rules**, kiểm tra trạng thái **Active**, topic và Lambda đích.
+   Trong **Lambda → Configuration → Permissions**, kiểm tra quyền `lambda:InvokeFunction`
+   của `iot.amazonaws.com` có `AWS:SourceArn` trỏ đúng rule trên.
+2. Chạy [reader](../reader/README.md) với mã còn hiệu lực trong ca sáng (06:00 đến trước 11:00)
+   hoặc ca chiều (12:00 đến trước 17:00) theo giờ Việt Nam. Chọn nhân viên chưa chấm công
+   trong ca đó. Ghi lại `eventId` và giờ gửi thực tế.
+3. Trong CloudWatch, mở `/aws/lambda/rfid-qr-attendance-processor` theo giờ gửi.
+   Kiểm tra các dòng `START`, `END`, `REPORT` có cùng `RequestId`. Log mặc định không có `eventId`.
+4. Tra bản ghi trong CloudShell và đối chiếu `eventId` với reader. Thay tháng, nhân viên,
+   ngày và ca trong lệnh dưới đây nếu kiểm tra lượt quét mới.
+
+```bash
+aws dynamodb get-item --region us-east-1 --table-name AttendanceRecords --consistent-read \
+  --key '{"monthKey":{"S":"2026-12"},"recordKey":{"S":"emp-002#2026-12-15#MORNING"}}' \
+  --query 'Item.{eventId:eventId.S,deviceId:deviceId.S,recordKey:recordKey.S,checkIn:checkIn.S,status:status.S}' \
+  --output json --no-cli-pager
+```
+
+## Minh chứng ngày 15/12/2026
+
+Lượt thử gửi vào buổi tối dùng thời gian quét giả lập 07:00 UTC+7. DynamoDB trả về
+`ON_TIME` cho ca sáng của `emp-002`, với `eventId` khớp reader là
+`f116d674-b7ae-43f8-81b7-39494b06b7ed`. Reader hiện dùng thời gian thực.
+
+- [Rule và SQL](../docs/evidence/week-2/iot-rule.png), [action Lambda](../docs/evidence/week-2/iot-rule-action.png) và [quyền gọi](../docs/evidence/week-2/iot-rule-permission.png)
+- [Log CloudWatch](../docs/evidence/week-2/iot-rule-cloudwatch-logs.png) và [bản ghi DynamoDB](../docs/evidence/week-2/iot-rule-dynamodb-record.png)
