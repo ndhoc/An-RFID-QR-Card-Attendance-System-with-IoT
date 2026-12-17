@@ -1,22 +1,6 @@
 # Kết quả kiểm thử Tuần 2 (W2-06, Issue #15)
 
-## 1. Script tạo dữ liệu và kết quả kiểm thử offline (`pytest`)
-
-- **Script tạo dữ liệu thử:** [`tests/generate_w2_test_data.py`](../tests/generate_w2_test_data.py)
-- **Tệp dữ liệu chuẩn hóa:** [`tests/w2_test_cases.json`](../tests/w2_test_cases.json) (ngày mẫu `2026-12-18`, tháng rỗng `2026-01`)
-- **Kiểm thử tự động offline:**
-  - Lệnh chạy: `pytest -v` (trên [`tests/test_attendance.py`](../tests/test_attendance.py), [`tests/test_monthly_report.py`](../tests/test_monthly_report.py), [`tests/test_w2_test_data.py`](../tests/test_w2_test_data.py))
-  - Kết quả offline (mock DynamoDB & S3): **13/13 test PASS**.
-
-Tạo lại dữ liệu thử cho ngày khác nếu cần:
-
-```bash
-python tests/generate_w2_test_data.py --date 2026-12-18 --empty-month 2026-01
-```
-
----
-
-## 2. Danh sách ca kiểm thử & Kết quả mong đợi (TV2)
+## 1. Danh sách ca kiểm thử & Kết quả mong đợi (TV2)
 
 ### A. Luồng quét thẻ (`MQTT → IoT Rule → Lambda attendance → DynamoDB`)
 
@@ -38,7 +22,7 @@ python tests/generate_w2_test_data.py --date 2026-12-18 --empty-month 2026-01
 
 ---
 
-## 3. Bảng đối chiếu kết quả thực tế trên AWS Learner Lab (TV1)
+## 2. Bảng đối chiếu kết quả thực tế trên AWS Learner Lab (TV1)
 
 > TV1 chạy các ca trên Learner Lab (`us-east-1`), lưu ảnh/log vào `docs/evidence/week-2/` và gửi kết quả để TV2 đối chiếu điền vào bảng dưới đây.
 
