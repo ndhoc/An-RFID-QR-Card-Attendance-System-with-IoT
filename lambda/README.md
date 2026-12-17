@@ -36,3 +36,137 @@ Kết quả đầu tiên phải là `ON_TIME` với `recordKey=emp-001#2026-12-1
 Để thử đi muộn chiều, đổi `eventId`, dùng `credentialType=QR`, `credentialId=https://attendance.local/qr/emp-001` và `scannedAt=2026-12-15T06:06:00Z`; kết quả phải là `LATE` với ca `AFTERNOON`. Đổi `credentialId` thành mã không tồn tại để thử `UNKNOWN_CREDENTIAL`; bỏ một trường bắt buộc để thử `INVALID_PAYLOAD`; dùng `scannedAt=2026-12-15T04:00:00Z` để thử `OUTSIDE_SHIFT`.
 
 Các bản ghi mẫu cũ trong Learner Lab dùng `recordKey` có giờ/phút và chưa được chuyển đổi. Dùng ngày chưa có bản ghi cũ để thử chống trùng, hoặc xử lý dữ liệu cũ trước khi kiểm thử cùng ngày.
+
+---
+
+# Lambda xuất báo cáo CSV tháng (W2-05, Issue #14)
+
+`monthly_report.py` đọc toàn bộ bản ghi của một tháng trong `AttendanceRecords` theo `monthKey`, tạo tệp CSV gồm đúng 7 cột (`employee_id,date,shift,check_in_time_vn,status,credential_type,device_id`) và lưu vào bucket S3 riêng tư tại đường dẫn `reports/YYYY-MM/attendance.csv`. Khi tháng không có dữ liệu, tệp CSV vẫn được tạo với hàng tiêu đề.
+
+## Triển khai trên Learner Lab
+
+1. Tạo Lambda tên `rfid-qr-monthly-report` ở `us-east-1`, runtime Python 3.12, execution role là `LabRole` có sẵn và đặt **Timeout = 15 giây**.
+2. Đưa nội dung `lambda/monthly_report.py` vào file `monthly_report.py` trong Lambda và đặt handler thành `monthly_report.lambda_handler`.
+3. Cấu hình biến môi trường:
+   - `REPORT_BUCKET=<ten-bucket-bao-cao-rieng-tu>` (ví dụ `w1-attendance-test` hoặc `w1-attendance-reports-1210` tùy tài khoản Learner Lab đang chạy).
+   - `RECORDS_TABLE=AttendanceRecords` (tùy chọn, mặc định là `AttendanceRecords`).
+4. `LabRole` cần quyền `dynamodb:Query` trên `AttendanceRecords`, `s3:PutObject` trên bucket báo cáo và ghi log CloudWatch.
+
+## Dữ liệu chuẩn bị và kết quả mong đợi (2 ca thử trên Learner Lab)
+
+Để tránh lẫn với các bản ghi thử nghiệm cũ trong tháng `2026-12`, dùng kỳ **`2026-11`** cho ca tháng có dữ liệu và kỳ **`2026-01`** cho ca tháng rỗng. *(Có thể chạy thêm với `2026-12` nếu muốn xuất toàn bộ dữ liệu seed + lượt quét hiện có).*
+
+### Ca thử 1 — Tháng có dữ liệu (`monthKey = "2026-11"`)
+
+#### Bước 1: Tạo 2 bản ghi mẫu đầy đủ trường cho kỳ `2026-11`
+Có thể gọi Lambda `rfid-qr-attendance-processor` (W2-03) với 2 test event sau (hoặc chạy trên CloudShell):
+
+- Lượt 1 (RFID, ca sáng, đúng giờ — `07:05` giờ VN):
+```json
+{
+  "eventId": "w2-05-rfid-1",
+  "deviceId": "rfid-qr-attendance-reader-01",
+  "credentialType": "RFID",
+  "credentialId": "RFID-12345678",
+  "scannedAt": "2026-11-17T00:05:00Z"
+}
+```
+
+- Lượt 2 (QR, ca chiều, đi muộn — `13:10` giờ VN):
+```json
+{
+  "eventId": "w2-05-qr-2",
+  "deviceId": "rfid-qr-attendance-reader-01",
+  "credentialType": "QR",
+  "credentialId": "https://attendance.local/qr/emp-002",
+  "scannedAt": "2026-11-17T06:10:00Z"
+}
+```
+
+#### Bước 2: Chạy `rfid-qr-monthly-report`
+Test event trên Lambda `rfid-qr-monthly-report`:
+
+```json
+{
+  "monthKey": "2026-11"
+}
+```
+
+- **Phản hồi Lambda mong đợi:**
+```json
+{
+  "status": "OK",
+  "monthKey": "2026-11",
+  "bucket": "<REPORT_BUCKET>",
+  "s3Key": "reports/2026-11/attendance.csv",
+  "recordCount": 2
+}
+```
+
+- **Nội dung `reports/2026-11/attendance.csv` mong đợi trên S3:**
+```csv
+employee_id,date,shift,check_in_time_vn,status,credential_type,device_id
+emp-001,2026-11-17,MORNING,2026-11-17T07:05:00+07:00,ON_TIME,RFID,rfid-qr-attendance-reader-01
+emp-002,2026-11-17,AFTERNOON,2026-11-17T13:10:00+07:00,LATE,QR,rfid-qr-attendance-reader-01
+```
+
+*(Lưu ý: Nếu chạy thêm với `{"monthKey": "2026-12"}` trên bảng chỉ mới có 5 bản ghi từ `infra/seed_dynamodb.py`, tệp `reports/2026-12/attendance.csv` sẽ có `recordCount = 5`, trong đó hai cột `credential_type` và `device_id` để trống đối với các bản ghi seed không có hai thuộc tính này:)*
+
+```csv
+employee_id,date,shift,check_in_time_vn,status,credential_type,device_id
+emp-001,2026-12-10,MORNING,2026-12-10T07:05:00+07:00,ON_TIME,,
+emp-001,2026-12-10,AFTERNOON,2026-12-10T13:06:00+07:00,LATE,,
+emp-002,2026-12-10,MORNING,2026-12-10T07:12:00+07:00,LATE,,
+emp-003,2026-12-10,MORNING,2026-12-10T06:55:00+07:00,ON_TIME,,
+emp-004,2026-12-10,AFTERNOON,2026-12-10T13:00:00+07:00,ON_TIME,,
+```
+
+### Ca thử 2 — Tháng rỗng (`monthKey = "2026-01"`)
+
+Test event trên Lambda `rfid-qr-monthly-report`:
+
+```json
+{
+  "monthKey": "2026-01"
+}
+```
+
+- **Phản hồi Lambda mong đợi:**
+```json
+{
+  "status": "OK",
+  "monthKey": "2026-01",
+  "bucket": "<REPORT_BUCKET>",
+  "s3Key": "reports/2026-01/attendance.csv",
+  "recordCount": 0
+}
+```
+
+- **Nội dung `reports/2026-01/attendance.csv` mong đợi trên S3 (chỉ có hàng tiêu đề):**
+```csv
+employee_id,date,shift,check_in_time_vn,status,credential_type,device_id
+```
+
+### Lệnh CloudShell để TV1 lấy kết quả từ DynamoDB và S3 gửi TV2 đối chiếu
+
+Thay `<REPORT_BUCKET>` bằng tên bucket thực tế trên Learner Lab:
+
+```bash
+BUCKET="<REPORT_BUCKET>"
+
+# 1. Kiểm tra dữ liệu nguồn trong DynamoDB cho hai tháng
+aws dynamodb query --region us-east-1 --table-name AttendanceRecords --consistent-read \
+  --key-condition-expression "monthKey = :m" \
+  --expression-attribute-values '{":m":{"S":"2026-11"}}' --no-cli-pager
+
+aws dynamodb query --region us-east-1 --table-name AttendanceRecords --consistent-read \
+  --key-condition-expression "monthKey = :m" \
+  --expression-attribute-values '{":m":{"S":"2026-01"}}' --no-cli-pager
+
+# 2. Tải và in nội dung hai tệp CSV từ S3 để đối chiếu
+aws s3 cp "s3://$BUCKET/reports/2026-11/attendance.csv" -
+aws s3 cp "s3://$BUCKET/reports/2026-01/attendance.csv" -
+```
+
+# Minh chứng của thành viên 2:
+[Minh chứng đã tạo Lambda Function attendance.py và monthly_report.py](evidence.pdf)
