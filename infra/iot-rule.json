@@ -1,0 +1,13 @@
+{
+  "description": "Route attendance scan MQTT events to the attendance Lambda",
+  "sql": "SELECT * FROM 'attendance/scans'",
+  "awsIotSqlVersion": "2016-03-23",
+  "ruleDisabled": false,
+  "actions": [
+    {
+      "lambda": {
+        "functionArn": "arn:aws:lambda:us-east-1:<ACCOUNT_ID>:function:rfid-qr-attendance-processor"
+      }
+    }
+  ]
+}
