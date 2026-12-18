@@ -21,11 +21,11 @@ Chi tiết đối chiếu được tổng hợp trong [docs/services-summary.md]
 
 | Dịch vụ | Vai trò trong hệ thống | Dữ liệu nhận và gửi |
 | --- | --- | --- |
-| **AWS IoT Core** | Tiếp nhận lượt quét từ đầu đọc mô phỏng qua MQTT trên TLS. | Nhận JSON (`event_id`, `card_id`, `reader_id`, `scanned_at`); IoT Rule khớp topic và chuyển sự kiện sang Lambda `attendance`. |
-| **AWS Lambda** | Chạy logic serverless cho 3 nghiệp vụ: chấm công (`attendance`), API quản trị (`admin_api`) và báo cáo tháng (`monthly_report`). | Nhận event từ IoT Rule / API Gateway; đọc ghi DynamoDB, lưu CSV lên S3 và gửi thông báo qua SNS. |
+| **AWS IoT Core** | Tiếp nhận lượt quét từ đầu đọc mô phỏng qua MQTT trên TLS. | Nhận JSON gồm `eventId`, `deviceId`, `credentialType`, `credentialId`, `scannedAt` trên topic `attendance/scans`; IoT Rule chuyển sự kiện tới Lambda chấm công. |
+| **AWS Lambda** | Xử lý chấm công (`attendance`) và tạo báo cáo tháng (`monthly_report`). API quản trị (`admin_api`) thuộc phần triển khai tiếp theo. | Lambda chấm công tra và ghi DynamoDB; Lambda báo cáo đọc DynamoDB và lưu CSV lên S3. Luồng thông báo SNS thuộc kiến trúc dự kiến. |
 | **Amazon DynamoDB** | Lưu ánh xạ thẻ–nhân viên, thông tin ca làm và bản ghi chấm công. | Nhận yêu cầu đọc/ghi từ Lambda; trả thông tin thẻ, ca làm và dữ liệu chấm công theo bộ lọc/kỳ. |
 | **Amazon API Gateway** | Cung cấp endpoint HTTPS cho trang quản trị tra cứu chấm công và yêu cầu xuất báo cáo. | Nhận HTTP request từ trình duyệt, chuyển sang `admin_api` / `monthly_report` và trả JSON response. |
-| **Amazon S3** | Lưu tệp báo cáo CSV hàng tháng trong bucket riêng tư. | Nhận nội dung CSV từ `monthly_report` (vd `reports/2026-11.csv`) và cung cấp tệp tải về cho người có quyền. |
+| **Amazon S3** | Lưu tệp báo cáo CSV hàng tháng trong bucket riêng tư. | Nhận nội dung CSV từ `monthly_report` tại `reports/YYYY-MM/attendance.csv` và cung cấp tệp tải về cho người có quyền. |
 | **Amazon SNS** | Gửi email thông báo cho quản trị viên khi báo cáo tháng đã sẵn sàng (và cảnh báo khi cần). | Nhận thông điệp từ Lambda sau khi lưu S3 thành công và gửi email tới các subscriber đã xác nhận. |
 
 ## Kiến trúc hệ thống
@@ -45,6 +45,14 @@ Chi tiết kiểm tra và giới hạn Learner Lab xem tại [docs/aws-setup.md]
   - Bucket `w1-attendance-reports-1210` tại `us-east-1` được tạo/kiểm tra tự động bằng script [infra/setup_s3.py](infra/setup_s3.py): bật đủ 4 cờ **Block Public Access** và gắn tag `Project=RFID-QR-Attendance`, `Owner=cloud-attendance-team`.
 - **Thử nghiệm 6 dịch vụ:** Nhóm đã chạy thử thành công kết nối mẫu cho cả 6 dịch vụ trên Learner Lab (`docs/services-tv1.md`, `docs/services-tv2.md`, minh chứng tại `docs/evidence/week-1/`).
 
+## Kết quả triển khai và kiểm thử Tuần 2
+
+- **Luồng chấm công:** `reader/reader.py` gửi bản tin RFID/QR qua MQTT topic `attendance/scans`. IoT Rule `attendance_scans_to_lambda` gọi Lambda `rfid-qr-attendance-processor`, tra `AttendanceCredentials` và ghi `AttendanceRecords` theo `monthKey` và `recordKey`. Lambda xử lý đúng giờ, đi muộn, quét trùng, mã không tồn tại, ngoài ca và thẻ vô hiệu hóa.
+- **Báo cáo tháng:** Lambda `rfid-qr-monthly-report` tạo CSV 7 cột từ `AttendanceRecords`. Trên Learner Lab của TV1, báo cáo được lưu trong bucket riêng tư `rfid-qr-attendance-reports` tại `reports/YYYY-MM/attendance.csv`. Kiểm thử tháng `2026-12` có 11 bản ghi và tháng `2026-01` rỗng vẫn tạo CSV chỉ có hàng tiêu đề.
+- **Minh chứng:** [Kết quả TC-01 đến TC-08 và luồng MQTT](docs/test-results.md) · [Ảnh tuần 2](docs/evidence/week-2/) · [Worklog tuần 2](docs/worklog/worklog-week-2.md).
+
+Bucket `w1-attendance-test` và `w1-attendance-reports-1210` ở mục Tuần 1 là tài nguyên thử nghiệm được ghi nhận trước đó. Bucket `rfid-qr-attendance-reports` là tài nguyên TV1 dùng cho kiểm thử báo cáo Tuần 2.
+
 ## Cấu trúc dự án
 
 | Đường dẫn | Nội dung |
@@ -55,24 +63,13 @@ Chi tiết kiểm tra và giới hạn Learner Lab xem tại [docs/aws-setup.md]
 | [`infra/`](infra/) | Script thiết lập hạ tầng AWS ([`setup_s3.py`](infra/setup_s3.py), [`README.md`](infra/README.md)). |
 | [`docs/`](docs/) | Tài liệu kỹ thuật, worklog và minh chứng thử nghiệm. |
 
-## Phần chưa triển khai & Kế hoạch Tuần 2
+## Phần triển khai tiếp theo
 
-### Chưa triển khai (mới ở trạng thái khởi tạo)
-- Mã đầu đọc mô phỏng gửi MQTT (`reader/reader.py`).
-- Các hàm Lambda nghiệp vụ (`lambda/attendance.py`, `lambda/admin_api.py`, `lambda/monthly_report.py`).
-- Trang web quản trị (`admin/index.html`) và cấu hình API Gateway chính thức.
-- Thiết kế chi tiết bảng DynamoDB (`docs/data-design.md`) và đặc tả API (`docs/api.md`).
-
-### Kế hoạch Tuần 2
-1. Tạo bảng DynamoDB và nạp dữ liệu nhân viên/thẻ giả lập (`W2-01`).
-2. Viết bộ đọc giả lập RFID/QR gửi sự kiện MQTT tới AWS IoT Core (`W2-02`).
-3. Viết Lambda tính ca làm, xác định đi muộn và chống chấm công trùng (`W2-03`).
-4. Tạo IoT Rule chuyển sự kiện MQTT tới Lambda xử lý chấm công (`W2-04`).
-5. Viết module tổng hợp và xuất báo cáo CSV tháng lưu vào S3 (`W2-05`).
-6. Kiểm thử từng thành phần và lưu minh chứng tuần 2 (`W2-06`).
+Trang quản trị `admin/index.html`, Lambda `lambda/admin_api.py` và API Gateway hiện chưa có mã triển khai. Tích hợp thông báo SNS cho báo cáo tháng và luồng tải báo cáo từ trang quản trị cũng chưa được triển khai trong mã nguồn hiện tại.
 
 ## Tài liệu tham khảo nhanh
 
 - [Tổng hợp 6 dịch vụ AWS](docs/services-summary.md) · [Báo cáo TV1](docs/services-tv1.md) · [Báo cáo TV2](docs/services-tv2.md)
 - [Kiến trúc hệ thống](docs/architecture.md) · [Thiết lập môi trường AWS](docs/aws-setup.md)
 - [Worklog Tuần 1](docs/worklog/worklog-week-1.md) · [Minh chứng Tuần 1](docs/evidence/week-1/)
+- [Kết quả kiểm thử Tuần 2](docs/test-results.md) · [Worklog Tuần 2](docs/worklog/worklog-week-2.md) · [Minh chứng Tuần 2](docs/evidence/week-2/)
