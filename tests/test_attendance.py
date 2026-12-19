@@ -70,9 +70,21 @@ def event(**changes):
 class AttendanceTests(unittest.TestCase):
     def setUp(self):
         self.db = FakeDynamoDB([{"credentialKey": "emp-001", "active": True}])
+        self.sns_messages = []
+        self.sns = type("FakeSNS", (), {"publish": lambda _, **kwargs: self._publish(**kwargs)})()
         self.patcher = patch.object(attendance.boto3, "resource", return_value=self.db)
         self.patcher.start()
         self.addCleanup(self.patcher.stop)
+        client_patcher = patch.object(attendance.boto3, "client", return_value=self.sns)
+        client_patcher.start()
+        self.addCleanup(client_patcher.stop)
+        env_patcher = patch.dict(attendance.os.environ, {"LATE_ALERT_TOPIC_ARN": "arn:aws:sns:us-east-1:123456789012:late"})
+        env_patcher.start()
+        self.addCleanup(env_patcher.stop)
+
+    def _publish(self, **kwargs):
+        self.sns_messages.append(kwargs)
+        return {"MessageId": "message-1"}
 
     def test_shift_boundaries(self):
         self.assertEqual(attendance._shift_and_status(time(7, 5)), ("MORNING", "ON_TIME"))
@@ -89,6 +101,7 @@ class AttendanceTests(unittest.TestCase):
         duplicate = attendance.lambda_handler(event(eventId="test-event-2", scannedAt="2026-12-15T00:10:00Z"), None)
         self.assertEqual(duplicate["status"], "DUPLICATE")
         self.assertEqual(len(self.db.records.items), 1)
+        self.assertEqual(self.sns_messages, [])
 
     def test_late_qr_uses_afternoon_key(self):
         result = attendance.lambda_handler(
@@ -103,6 +116,18 @@ class AttendanceTests(unittest.TestCase):
         self.assertEqual(result["recordKey"], "emp-001#2026-12-15#AFTERNOON")
         record = next(iter(self.db.records.items.values()))
         self.assertEqual(record["checkIn"], "2026-12-15T13:06:00+07:00")
+        self.assertEqual(result["notificationMessageId"], "message-1")
+        self.assertEqual(self.sns_messages[0]["Subject"], "Thông báo chấm công đi muộn")
+        self.assertIn("Ca làm: Ca chiều", self.sns_messages[0]["Message"])
+        self.assertIn(f"Mã bản ghi: {result['recordKey']}", self.sns_messages[0]["Message"])
+        self.assertEqual(attendance.lambda_handler(event(credentialType="QR", credentialId="https://attendance.local/qr/emp-001", scannedAt="2026-12-15T06:07:00Z"), None)["status"], "DUPLICATE")
+        self.assertEqual(len(self.sns_messages), 1)
+
+    def test_late_requires_topic_before_writing(self):
+        with patch.dict(attendance.os.environ, {"LATE_ALERT_TOPIC_ARN": ""}):
+            with self.assertRaisesRegex(RuntimeError, "LATE_ALERT_TOPIC_ARN"):
+                attendance.lambda_handler(event(scannedAt="2026-12-15T00:06:00Z"), None)
+        self.assertEqual(self.db.records.items, {})
 
     def test_invalid_unknown_and_outside_shift_do_not_write(self):
         missing = event()

@@ -17,6 +17,30 @@ CREDENTIAL_TABLE = os.environ.get("CREDENTIAL_TABLE", "AttendanceCredentials")
 RECORDS_TABLE = os.environ.get("RECORDS_TABLE", "AttendanceRecords")
 
 
+def _publish_late_notification(topic_arn: str, record: dict[str, Any], credential: dict[str, Any]) -> str:
+    """Notify the administrator only for a newly inserted late check-in."""
+    shift_name = "Ca sáng" if record["shift"] == "MORNING" else "Ca chiều"
+    message = "\n".join(
+        [
+            "THÔNG BÁO CHẤM CÔNG ĐI MUỘN",
+            "",
+            f"Nhân viên: {credential.get('fullName') or record['credentialKey']}",
+            f"Mã nhân viên: {record['credentialKey']}",
+            f"Bộ phận: {credential.get('department') or 'Chưa cập nhật'}",
+            f"Ca làm: {shift_name}",
+            f"Giờ vào (Việt Nam): {record['checkIn']}",
+            f"Thiết bị: {record['deviceId']}",
+            f"Mã bản ghi: {record['recordKey']}",
+        ]
+    )
+    response = boto3.client("sns").publish(
+        TopicArn=topic_arn,
+        Subject="Thông báo chấm công đi muộn",
+        Message=message,
+    )
+    return response["MessageId"]
+
+
 def _invalid(message: str) -> dict[str, str]:
     return {"status": "INVALID_PAYLOAD", "message": message}
 
@@ -111,6 +135,10 @@ def lambda_handler(event: Any, context: Any) -> dict[str, Any]:
         "scannedAt": scanned_at.isoformat(timespec="seconds").replace("+00:00", "Z"),
     }
 
+    topic_arn = os.environ.get("LATE_ALERT_TOPIC_ARN", "").strip()
+    if status == "LATE" and not topic_arn:
+        raise RuntimeError("LATE_ALERT_TOPIC_ARN is required for late check-ins")
+
     try:
         db.Table(RECORDS_TABLE).put_item(
             Item=record,
@@ -121,7 +149,7 @@ def lambda_handler(event: Any, context: Any) -> dict[str, Any]:
             return {"status": "DUPLICATE", "recordKey": record_key}
         raise
 
-    return {
+    result = {
         "status": status,
         "credentialKey": credential_key,
         "shift": shift,
@@ -129,3 +157,6 @@ def lambda_handler(event: Any, context: Any) -> dict[str, Any]:
         "recordKey": record_key,
         "checkIn": record["checkIn"],
     }
+    if status == "LATE":
+        result["notificationMessageId"] = _publish_late_notification(topic_arn, record, credential)
+    return result
