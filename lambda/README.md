@@ -17,6 +17,14 @@
 - Khóa ghi công là `{credentialKey}#{YYYY-MM-DD}#{shift}`. Ghi có điều kiện trả `DUPLICATE` nếu nhân viên đã check-in trong cùng ngày và ca.
 - Payload thiếu/sai, mã không tồn tại, credential không hoạt động và thời điểm ngoài ca đều không ghi vào `AttendanceRecords`.
 
+## Thông báo đi muộn (Issue #16)
+
+Sau khi một bản ghi `LATE` được ghi mới thành công, Lambda gửi email dạng văn bản tiếng Việt qua SNS topic do `LATE_ALERT_TOPIC_ARN` chỉ định. Email có mã nhân viên, tên, phòng ban, ca, giờ vào theo Việt Nam, khóa bản ghi và thiết bị. Quét lại cùng nhân viên/ngày/ca trả `DUPLICATE` trước bước gửi SNS. Lượt `ON_TIME` không gửi thông báo.
+
+Để bật tính năng trên Learner Lab, [tạo topic và subscription](../infra/README.md#thông-báo-đi-muộn-issue-16), xác nhận email, sau đó cập nhật mã Lambda và thêm biến môi trường `LATE_ALERT_TOPIC_ARN` bằng ARN topic thực tế. `LabRole` cần quyền `sns:Publish` tới topic đó. Thiếu biến môi trường sẽ làm lượt `LATE` báo lỗi trước khi ghi dữ liệu, tránh có bản ghi đi muộn mà hệ thống chưa được cấu hình gửi cảnh báo.
+
+SNS email cần người nhận xác nhận subscription. SNS Standard cùng thao tác ghi DynamoDB không tạo thành một giao dịch: nếu SNS lỗi sau khi bản ghi đã lưu, lần quét lại sẽ trả `DUPLICATE` và không gửi bù. Theo dõi lỗi Lambda/CloudWatch và xử lý thủ công bản ghi gặp lỗi; để bảo đảm gửi lại tự động khi lỗi mạng, cần thêm hàng đợi thông báo và quy trình đối soát riêng.
+
 ## Test trực tiếp Lambda
 
 Tạo test event đúng giờ sáng:

@@ -1,5 +1,19 @@
 # Hướng dẫn chạy `infra/setup_s3.py` (W1-04)
 
+## Thông báo đi muộn (Issue #16)
+
+Trong AWS Academy Learner Lab đang chạy, cấu hình AWS credentials cho CloudShell hoặc máy local như phần hướng dẫn bên dưới. Từ thư mục gốc repo, chạy:
+
+```bash
+python infra/setup_late_alerts.py --email <email-quan-tri> --region us-east-1
+```
+
+Script tạo (hoặc dùng lại) topic `rfid-qr-attendance-late-alerts` và email subscription; chạy lại không tạo subscription trùng. Mở email của AWS SNS và chọn **Confirm subscription**. Trong SNS console, trạng thái subscription phải là **Confirmed**. Sao chép `Topic ARN` do script in ra.
+
+Trong Lambda console, mở `rfid-qr-attendance-processor` ở `us-east-1`, cập nhật file `attendance.py` từ repo và bấm **Deploy**. Tại **Configuration → Environment variables**, thêm `LATE_ALERT_TOPIC_ARN=<Topic ARN>`; giữ các biến đang có. Kiểm tra execution role `LabRole` có `sns:Publish` cho topic. Sau đó quét một thẻ của nhân viên chưa có bản ghi trong ca hiện tại vào thời điểm đi muộn; email sẽ chứa `recordKey` của bản ghi mới. Quét lại cùng ca phải trả `DUPLICATE`, không có email thứ hai. Lưu ảnh topic, subscription đã Confirmed và email mẫu (che địa chỉ cá nhân nếu chia sẻ công khai) trong `docs/evidence/week-3/`.
+
+Không ghi thời gian quét giả lập vào dữ liệu vận hành. Reader dùng thời gian thực; chờ đúng khung ca sáng (sau 07:05, trước 11:00) hoặc chiều (sau 13:05, trước 17:00) theo giờ Việt Nam để nghiệm thu luồng thật.
+
 ## 1. Cách chạy
 
 1. Khởi chạy **AWS Academy Learner Lab**, vào mục **AWS Details → AWS CLI**, sao chép thông tin **AWS Credentials** (`aws_access_key_id`, `aws_secret_access_key`, `aws_session_token`) và cấu hình vào môi trường (Luu vào ~/.aws/credentials).
