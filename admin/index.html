@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Quản trị điểm danh</title>
+    <style>
+        body {
+            font-family: system-ui, sans-serif;
+            padding: 24px;
+        }
+
+        h1 {
+            color: #1f6feb;
+        }
+
+        .card {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 16px;
+            width: 600px;
+        }
+
+        label {
+            display: block;
+            margin: 8px 0 4px;
+            font-weight: 600;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 8px;
+            box-sizing: border-box;
+        }
+
+        button {
+            margin-top: 12px;
+            padding: 10px 18px;
+            background: #1f6feb;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #155bc8;
+        }
+
+        pre {
+            background: #f4f4f4;
+            padding: 12px;
+            border-radius: 6px;
+            overflow: auto;
+            white-space: pre-wrap;
+        }
+
+        .ok {
+            color: #0b7a1a;
+        }
+
+        .err {
+            color: #b00020;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>📋 Trang quản trị điểm danh</h1>
+    <div class="card">
+        <label>Tháng (YYYY-MM)</label>
+        <input type="text" id="month" placeholder="Ví dụ: 2026-12">
+        <button onclick="viewAttendance()">Xem điểm danh tháng</button>
+        <button onclick="generateReport()" style="background:#2e7d32;">Tạo báo cáo CSV &amp; tải file</button>
+    </div>
+    <div id="result"></div>
+
+    <script>
+        async function callAPI(path, method = "GET", body = null) {
+            const opts = { method, headers: { "Content-Type": "application/json" } };
+            if (body) opts.body = JSON.stringify(body);
+            const res = await fetch(path, opts);
+            const text = await res.text();
+            return { status: res.status, data: text };
+        }
+
+        async function viewAttendance() {
+            const month = document.getElementById("month").value;
+            if (!month) return alert("Nhập tháng YYYY-MM");
+            const { status, data } = await callAPI(`/attendance?month=${month}`);
+            const box = document.getElementById("result");
+            if (status === 200) {
+                const json = JSON.parse(data);
+                if (json.ok === false || json.count === undefined) {
+                    box.innerHTML = `<div class="err">❌ ${json.error || "API /attendance chưa trả về đủ count/items"}</div><pre>${data}</pre>`;
+                    return;
+                }
+                box.innerHTML = `<div class="ok">✅ Có <strong>${json.count}</strong> bản ghi tháng ${month}</div><pre>${data}</pre>`;
+            } else {
+                box.innerHTML = `<div class="err">❌ Lỗi ${status}: ${data}</div>`;
+            }
+        }
+
+        async function generateReport() {
+            const month = document.getElementById("month").value;
+            if (!month) return alert("Nhập tháng YYYY-MM");
+            const { status, data } = await callAPI("/reports/monthly", "POST", { month });
+            const box = document.getElementById("result");
+            if (status === 200) {
+                const json = JSON.parse(data);
+                if (json.ok === true && json.url) {
+                    box.innerHTML = `<div class="ok">✅ Báo cáo đã tạo</div>
+      <p>S3 Key: <strong>${json.s3Key}</strong></p>
+      <p>URL tải (5 phút): <a href="${json.url}" target="_blank">${json.url}</a></p>
+      <pre>${data}</pre>`;
+                } else if (json.status === "OK" && !json.url) {
+                    box.innerHTML = `<div class="err">❌ File đã được tạo nhưng thiếu URL tải. Kiểm tra route <code>POST /reports/monthly</code> phải trỏ về Lambda <code>admin_api</code> (không phải trực tiếp <code>monthly_report</code>) và các biến môi trường <code>REPORT_BUCKET</code>, <code>MONTHLY_REPORT_API_URL</code>.</div><pre>${data}</pre>`;
+                } else {
+                    box.innerHTML = `<div class="err">❌ ${json.error || "Lỗi tạo báo cáo"}</div><pre>${data}</pre>`;
+                }
+            } else {
+                box.innerHTML = `<div class="err">❌ Lỗi ${status}: ${data}</div>`;
+            }
+        }
+    </script>
+</body>
+
+</html>
