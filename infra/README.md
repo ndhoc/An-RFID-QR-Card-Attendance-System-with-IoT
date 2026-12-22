@@ -141,3 +141,28 @@ Lượt thử gửi vào buổi tối dùng thời gian quét giả lập 07:00 
 
 - [Rule và SQL](../docs/evidence/week-2/iot-rule.png), [action Lambda](../docs/evidence/week-2/iot-rule-action.png) và [quyền gọi](../docs/evidence/week-2/iot-rule-permission.png)
 - [Log CloudWatch](../docs/evidence/week-2/iot-rule-cloudwatch-logs.png) và [bản ghi DynamoDB](../docs/evidence/week-2/iot-rule-dynamodb-record.png)
+
+## Triển khai API quản trị và báo cáo tháng (W3-02, Issue #17)
+
+Chạy từ thư mục gốc của repo trong phiên AWS Academy Learner Lab đang hoạt động. Cần có Python 3.12 với `boto3`, AWS credentials của phiên Lab, `LabRole`, hai bảng DynamoDB `AttendanceRecords` và `AttendanceCredentials`, cùng một S3 bucket riêng tư trong `us-east-1`. Kiểm tra tên bucket thuộc tài khoản Lab hiện tại trước khi chạy. Ví dụ dưới đây dùng bucket `rfid-qr-attendance-reports` của lần triển khai TV1. Tên bucket trong phần W1-04 ở trên thuộc một lần triển khai khác.
+
+```powershell
+.\.venv\Scripts\python.exe lambda/setup_admin_api_monthly_report.py --bucket rfid-qr-attendance-reports --region us-east-1
+```
+
+Nếu chưa có môi trường `.venv`, cài `boto3` rồi dùng `python` thay cho đường dẫn Python ở trên. Các tùy chọn `--role-name`, `--admin-function`, `--monthly-function` và `--api-name` cho phép đổi tên tài nguyên. Giá trị mặc định lần lượt là `LabRole`, `rfid-qr-admin-api`, `rfid-qr-monthly-report` và `rfid-qr-attendance-admin-api`.
+
+Script upload `admin/index.html` lên S3, tạo hoặc cập nhật hai Lambda, tạo hoặc dùng lại HTTP API Gateway, cấu hình stage `$default` tự triển khai và cấp quyền API Gateway gọi Lambda quản trị. Hai Lambda dùng `LabRole`. Lambda quản trị đọc `AttendanceRecords` và gọi Lambda báo cáo tháng. Lambda báo cáo tháng tạo `reports/YYYY-MM/attendance.csv` trong bucket đã chọn. Chạy lại script sẽ cập nhật các Lambda và dùng lại API có cùng tên.
+
+Khi script in `Status : PASS`, lấy `Invoke URL` từ đầu ra để kiểm thử. Không cần thêm tên stage vào URL.
+
+```powershell
+$apiBase = "<Invoke URL>"
+Invoke-WebRequest "$apiBase/admin"
+Invoke-RestMethod "$apiBase/attendance?month=2026-12"
+Invoke-RestMethod "$apiBase/reports/monthly" -Method Post -ContentType "application/json" -Body '{"month":"2026-12"}'
+```
+
+Kiểm tra trang `/admin` mở qua HTTPS, số bản ghi API khớp `AttendanceRecords` cùng tháng, phản hồi xuất báo cáo có `recordCount` khớp và tải được CSV từ URL trả về. Mỗi lần xuất sẽ ghi đè đối tượng `reports/YYYY-MM/attendance.csv` của tháng đó. URL tải có hiệu lực 300 giây. Các route hiện không cấu hình xác thực người dùng và chỉ nên dùng dữ liệu thử nghiệm trong Lab.
+
+Đặc tả route, phản hồi và mã lỗi nằm trong [tài liệu API](../docs/api.md). Minh chứng kiểm thử của TV1 nằm trong [evidence/week-3](../docs/evidence/week-3/).
