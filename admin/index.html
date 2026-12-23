@@ -111,8 +111,6 @@
             <span id="reportCountdown" class="rounded-full bg-white px-3 py-0.5 text-xs font-medium text-m3-slate shadow-sm"></span>
           </div>
           <p class="text-xs text-m3-slateMuted">
-            Bucket: <code id="reportBucket" class="rounded-md bg-white/90 px-2 py-0.5 font-mono text-m3-slate"></code> ·
-            S3 Key: <code id="reportKey" class="rounded-md bg-white/90 px-2 py-0.5 font-mono text-m3-slate"></code> ·
             Số bản ghi: <strong id="reportCount" class="text-m3-slate">0</strong>
           </p>
         </div>
@@ -253,12 +251,11 @@
               <th class="px-5 py-3.5">Phương thức / Thiết bị</th>
               <th class="px-5 py-3.5">Trạng thái</th>
               <th class="px-5 py-3.5">Ghi chú</th>
-              <th class="px-5 py-3.5 text-right">Chi tiết</th>
             </tr>
           </thead>
           <tbody id="tableBody" class="divide-y divide-m3-outline/70 bg-white">
             <tr>
-              <td colspan="8" class="px-5 py-12 text-center text-sm text-m3-slateMuted">
+              <td colspan="7" class="px-5 py-12 text-center text-sm text-m3-slateMuted">
                 Chọn tháng và bấm <strong>Xem điểm danh</strong> để tải dữ liệu.
               </td>
             </tr>
@@ -273,29 +270,7 @@
       </div>
     </section>
 
-    <!-- Collapsible Raw JSON Inspector -->
-    <details id="rawJsonDetails" class="hidden rounded-[20px] border border-m3-outline bg-m3-surface p-4 shadow-m3">
-      <summary class="cursor-pointer text-xs font-bold uppercase tracking-wider text-m3-slateMuted hover:text-m3-slate">
-        Xem dữ liệu JSON phản hồi từ API
-      </summary>
-      <pre id="rawJsonPre" class="mt-3 max-h-80 overflow-auto rounded-2xl bg-m3-slate p-4 text-xs text-m3-cream"></pre>
-    </details>
   </main>
-
-  <!-- M3 Dialog / Modal -->
-  <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-m3-slate/60 p-4 backdrop-blur-[2px]" onclick="closeModal(event)">
-    <div class="w-full max-w-lg rounded-[28px] border border-m3-outline bg-m3-surface p-6 shadow-2xl" onclick="event.stopPropagation()">
-      <div class="flex items-center justify-between border-b border-m3-outline pb-3.5">
-        <h3 class="text-base font-bold text-m3-slate">Chi tiết bản ghi chấm công</h3>
-        <button type="button" onclick="closeModal()" class="rounded-full p-1.5 text-m3-slateMuted transition hover:bg-m3-surfaceHigh hover:text-m3-slate">
-          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-      <pre id="modalJson" class="mt-4 max-h-96 overflow-auto rounded-2xl bg-m3-slate p-4 text-xs text-m3-cream"></pre>
-    </div>
-  </div>
 
   <!-- CSV Preview Modal -->
   <div id="csvPreviewModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-m3-slate/60 p-4 backdrop-blur-[2px]" onclick="closeCSVPreview(event)">
@@ -478,7 +453,7 @@
       if (!items.length) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="8" class="px-5 py-12 text-center text-sm text-m3-slateMuted">
+            <td colspan="7" class="px-5 py-12 text-center text-sm text-m3-slateMuted">
               Không có bản ghi nào phù hợp.
             </td>
           </tr>`;
@@ -486,7 +461,7 @@
       }
 
       tbody.innerHTML = items
-        .map((item, idx) => {
+        .map((item) => {
           const { dateStr, shiftBadge } = extractDateAndShift(item);
           const empId = escapeHtml(item.credentialKey || "—");
           const credId = item.credentialId
@@ -509,33 +484,9 @@
               <td class="px-5 py-3.5">${credentialBadge(item)}${device}</td>
               <td class="px-5 py-3.5">${statusBadge(item.status)}</td>
               <td class="px-5 py-3.5 text-xs text-m3-slateMuted">${note}</td>
-              <td class="px-5 py-3.5 text-right">
-                <button
-                  type="button"
-                  onclick="openModal(${idx})"
-                  class="rounded-full border border-m3-outline bg-m3-surface px-3 py-1 text-xs font-medium text-m3-slate transition hover:bg-m3-tealSoft"
-                >
-                  JSON
-                </button>
-              </td>
             </tr>`;
         })
         .join("");
-    }
-
-    function openModal(index) {
-      const item = filteredItems[index];
-      if (!item) return;
-      document.getElementById("modalJson").textContent = JSON.stringify(item, null, 2);
-      const modal = document.getElementById("detailModal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-    }
-
-    function closeModal() {
-      const modal = document.getElementById("detailModal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
     }
 
     function previewCSV() {
@@ -683,11 +634,6 @@
       countdownTimer = setInterval(tick, 1000);
     }
 
-    function showRawJson(obj) {
-      document.getElementById("rawJsonPre").textContent = JSON.stringify(obj, null, 2);
-      document.getElementById("rawJsonDetails").classList.remove("hidden");
-    }
-
     async function viewAttendance() {
       const month = document.getElementById("month").value.trim();
       if (!month) return showAlert("error", "Vui lòng chọn tháng (YYYY-MM).");
@@ -703,7 +649,6 @@
           return showAlert("error", `Phản hồi không hợp lệ (HTTP ${status}): ${data}`);
         }
 
-        showRawJson(json);
         if (status !== 200 || json.ok === false || json.count === undefined) {
           return showAlert("error", json.error || `Lỗi ${status}: Không lấy được dữ liệu điểm danh.`);
         }
@@ -733,10 +678,7 @@
           return showAlert("error", `Phản hồi không hợp lệ (HTTP ${status}): ${data}`);
         }
 
-        showRawJson(json);
         if (status === 200 && json.ok === true && json.url) {
-          document.getElementById("reportBucket").textContent = json.bucket || "—";
-          document.getElementById("reportKey").textContent = json.s3Key || "—";
           document.getElementById("reportCount").textContent = json.recordCount ?? 0;
           document.getElementById("reportDownloadLink").href = json.url;
           csvPreviewUrl = json.url;
