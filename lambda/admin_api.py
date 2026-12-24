@@ -65,7 +65,7 @@ def _get_body(event: dict) -> dict:
 
 def _admin_page() -> dict:
     """GET /admin: trả về trang quản trị HTML đơn giản."""
-    response = s3.get_object(Bucket=REPORT_BUCKET, Key="index.html")
+    response = s3.get_object(Bucket=REPORT_BUCKET, Key="admin/index.html")
     html = response["Body"].read().decode("utf-8")
     return _response(200, html, "text/html; charset=utf-8")
 

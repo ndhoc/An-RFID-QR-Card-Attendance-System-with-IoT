@@ -377,6 +377,7 @@ def main() -> None:
         cognito_issuer=args.cognito_issuer,
         cognito_audience=args.cognito_audience,
     )
+    ensure_report_bucket_cors(s3, args.bucket, api_endpoint)
     perm_action = ensure_api_invoke_permission(
         lambda_client,
         function_name=args.admin_function,

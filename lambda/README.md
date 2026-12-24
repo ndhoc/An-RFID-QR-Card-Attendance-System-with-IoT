@@ -185,17 +185,18 @@ aws s3 cp "s3://$BUCKET/reports/2026-01/attendance.csv" -
 
 Script [`lambda/setup_admin_api_monthly_report.py`](setup_admin_api_monthly_report.py) tự động đóng gói, cấu hình và cho phép chạy lại nhiều lần (idempotent) trên AWS Learner Lab:
 
-1. Upload `admin/index.html` lên S3 bucket với key `index.html` (`Content-Type: text/html; charset=utf-8`).
+1. Upload `admin/index.html` lên S3 bucket với key `admin/index.html` (`Content-Type: text/html; charset=utf-8`), khớp với key Lambda quản trị đọc.
 2. Đóng gói ZIP in-memory và tạo/cập nhật hai hàm Lambda dùng `LabRole` (Python 3.12, timeout `15s`):
    - `rfid-qr-monthly-report` (`REPORT_BUCKET`, `RECORDS_TABLE=AttendanceRecords`)
    - `rfid-qr-admin-api` (`REPORT_BUCKET`, `ATTENDANCE_RECORDS_TABLE`, `ATTENDANCE_CREDENTIALS_TABLE`, `MONTHLY_REPORT_FUNCTION_NAME`)
 3. Tạo hoặc dùng lại HTTP API Gateway `rfid-qr-attendance-admin-api` (bật CORS), tích hợp `AWS_PROXY` (`PayloadFormatVersion=2.0`), gắn 3 route (`GET /admin`, `GET /attendance`, `POST /reports/monthly`), stage `$default` (`AutoDeploy=True`) và cấp quyền `lambda:InvokeFunction` cho `apigateway.amazonaws.com`.
+4. Cấu hình CORS trên bucket S3 cho phép `GET` từ origin của API Gateway vừa tạo hoặc dùng lại, để JavaScript xem trước CSV qua presigned URL. Script giữ các rule CORS khác và cập nhật rule `attendance-dashboard-csv-preview` khi endpoint thay đổi. Danh tính chạy script cần quyền `s3:GetBucketCORS` và `s3:PutBucketCORS`; bucket vẫn riêng tư, URL vẫn cần chữ ký hợp lệ.
 
 ## Tham số dòng lệnh
 
 | Tham số | Bắt buộc | Mặc định | Mô tả |
 | --- | --- | --- | --- |
-| `--bucket` | Có | — | Tên S3 bucket báo cáo (cũng là nơi lưu `index.html`) |
+| `--bucket` | Có | — | Tên S3 bucket báo cáo (cũng là nơi lưu `admin/index.html`) |
 | `--region` | Không | `us-east-1` | AWS Region triển khai |
 | `--role-name` | Không | `LabRole` | Tên IAM Role có sẵn trong Learner Lab |
 | `--admin-function` | Không | `rfid-qr-admin-api` | Tên hàm Lambda API quản trị |
