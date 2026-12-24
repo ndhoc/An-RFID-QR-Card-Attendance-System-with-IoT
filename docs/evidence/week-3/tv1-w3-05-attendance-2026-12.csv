@@ -1,0 +1,15 @@
+employee_id,date,shift,check_in_time_vn,status,credential_type,device_id
+emp-001,2026-12-10,08:05,2026-12-10T08:05:00+07:00,Present,,
+emp-001,2026-12-15,MORNING,2026-12-15T07:05:00+07:00,ON_TIME,RFID,rfid-qr-attendance-reader-01
+emp-001,2026-12-15,AFTERNOON,2026-12-15T13:06:00+07:00,LATE,QR,rfid-qr-attendance-reader-01
+emp-001,2026-12-18,MORNING,2026-12-18T07:05:00+07:00,ON_TIME,RFID,rfid-qr-attendance-reader-01
+emp-001,2026-12-19,MORNING,2026-12-19T07:05:00+07:00,ON_TIME,RFID,rfid-qr-attendance-reader-01
+emp-001,2026-12-19,AFTERNOON,2026-12-19T16:18:04+07:00,LATE,RFID,rfid-qr-attendance-reader-01
+emp-001,2026-12-24,AFTERNOON,2026-12-24T13:10:00+07:00,LATE,RFID,rfid-qr-attendance-reader-01
+emp-002,2026-12-10,08:12,2026-12-10T08:12:00+07:00,Late,,
+emp-002,2026-12-15,MORNING,2026-12-15T07:00:00+07:00,ON_TIME,RFID,rfid-qr-attendance-reader-01
+emp-002,2026-12-18,AFTERNOON,2026-12-18T13:10:00+07:00,LATE,QR,rfid-qr-attendance-reader-01
+emp-002,2026-12-19,AFTERNOON,2026-12-19T16:39:04+07:00,LATE,RFID,rfid-qr-attendance-reader-01
+emp-003,2026-12-10,07:55,2026-12-10T07:55:00+07:00,Present,,
+emp-004,2026-12-10,08:00,2026-12-10T08:00:00+07:00,Present,,
+emp-005,2026-12-10,09:00,,Absent,,

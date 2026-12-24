@@ -17,6 +17,62 @@
 - Khóa ghi công là `{credentialKey}#{YYYY-MM-DD}#{shift}`. Ghi có điều kiện trả `DUPLICATE` nếu nhân viên đã check-in trong cùng ngày và ca.
 - Payload thiếu/sai, mã không tồn tại, credential không hoạt động và thời điểm ngoài ca đều không ghi vào `AttendanceRecords`.
 
+## Log chấm công trên CloudWatch (W3-05, Issue #20)
+
+Handler `attendance.lambda_handler` ghi log JSON cho từng lượt gọi, không ghi toàn bộ payload hoặc mã thẻ `credentialId` vào các trường log do ứng dụng tạo:
+
+- Bắt đầu: `eventId`, `deviceId`, `requestId` và `status=PROCESSING`.
+- Kết thúc bình thường: cùng các ID và trạng thái thực tế. `ON_TIME`, `LATE`, `DUPLICATE` ghi mức INFO; `INVALID_PAYLOAD`, `OUTSIDE_SHIFT`, `UNKNOWN_CREDENTIAL`, `AMBIGUOUS_CREDENTIAL`, `INACTIVE_CREDENTIAL` ghi mức WARNING, kèm `message` giải thích.
+- Thành công có thêm `monthKey`, `recordKey`, `shift` nếu kết quả có các trường này; `LATE` có thêm `notificationMessageId` khi SNS publish thành công.
+- Exception: ghi mức ERROR với `status=ERROR`, `errorType` và traceback. Lỗi AWS có thêm `errorCode` và `operation`. Exception được ném lại để Lambda vẫn ghi nhận invocation thất bại.
+- Payload không phải object hoặc ID không phải chuỗi được ghi ID `null`, vẫn trả `INVALID_PAYLOAD` như trước.
+
+Ví dụ phần JSON của log kết quả (ID minh họa):
+
+```json
+{"eventId":"example-scan-01","deviceId":"rfid-qr-attendance-reader-01","requestId":"example-request-01","status":"UNKNOWN_CREDENTIAL","message":"Scan code was not found"}
+```
+
+### Deploy bản log mới
+
+1. AWS Console tại `us-east-1` → Lambda → `rfid-qr-attendance-processor` → Code. Dán toàn bộ nội dung `lambda/attendance.py` từ repo vào module `attendance.py`, rồi **Deploy**.
+2. Handler phải là `attendance.lambda_handler`, execution role là `LabRole`. Giữ các biến môi trường đang có, đặc biệt `LATE_ALERT_TOPIC_ARN`; hai biến tên bảng là `CREDENTIAL_TABLE` và `RECORDS_TABLE` nếu được đặt.
+3. Nếu dùng cấu hình log JSON của Lambda, đặt **Application log level = INFO** để nhận cả log bắt đầu và kết quả thành công. `LabRole` phải có quyền ghi CloudWatch Logs.
+4. Script `setup_admin_api_monthly_report.py` chỉ triển khai hai Lambda quản trị/báo cáo, không cập nhật Lambda chấm công này.
+
+### Theo dõi hai lượt quét thật
+
+Trong khung nhận chấm công, chạy reader theo [hướng dẫn reader](../reader/README.md). Để kiểm tra email đi muộn, quét thẻ hợp lệ của nhân viên chưa có bản ghi trong ca sau 07:05 và trước 11:00 hoặc sau 13:05 và trước 17:00 giờ Việt Nam. Reader dùng giờ thực; không sửa `scannedAt` để tạo minh chứng luồng thật.
+
+Ghi lại `eventId` từ đầu ra reader. Trong **Lambda → Monitor → View CloudWatch logs**, mở log group `/aws/lambda/rfid-qr-attendance-processor`. Tại Logs Insights, chọn khoảng thời gian có lượt quét và thay ID vào truy vấn:
+
+```text
+fields @timestamp, @message
+| filter @message like /EVENT_ID_TU_READER/
+| sort @timestamp asc
+```
+
+Lượt thành công cần thấy `PROCESSING` rồi `LATE` (hoặc `ON_TIME` nếu đang trước giờ muộn). Với `LATE`, đối chiếu `recordKey`/`eventId` trên DynamoDB và email SNS; sau đó tra cứu lượt này trên admin, xuất/xem trước/tải CSV và đối chiếu với DynamoDB.
+
+Lượt lỗi dùng một mã thẻ chắc chắn không tồn tại trong `AttendanceCredentials`, vẫn trong khung ca. Log cần có `PROCESSING` rồi `UNKNOWN_CREDENTIAL` và `message=Scan code was not found`. Kiểm tra không có bản ghi mang `eventId` lỗi trong DynamoDB. `UNKNOWN_CREDENTIAL` là kết quả từ chối nghiệp vụ, không phải exception của Lambda; mã hiện chỉ gửi SNS cho lượt `LATE` mới ghi thành công.
+
+Phân biệt các nguyên nhân từ log: `OUTSIDE_SHIFT` là quét ngoài ca; `DUPLICATE` là đã có bản ghi cùng nhân viên/ngày/ca; `ERROR` kèm `AccessDenied`/`Publish` là cần kiểm tra quyền SNS của role và topic. Nếu SNS lỗi sau bước ghi DynamoDB, bản ghi có thể đã tồn tại; không suy ra `ERROR` đồng nghĩa chưa ghi dữ liệu.
+
+### Ảnh minh chứng tối thiểu
+
+Lưu trong `docs/evidence/week-3/`. Ảnh reader có thể ghép hai lượt quét trong cùng một terminal; ghi lại eventId để đối chiếu xuyên suốt:
+
+| Nội dung | Tên ảnh |
+| --- | --- |
+| Reader gửi lượt hợp lệ và lượt thẻ không tồn tại, thấy eventId | `tv1-w3-05-reader-scans.png` |
+| CloudWatch lượt hợp lệ, có eventId/deviceId và trạng thái | `tv1-w3-05-cloudwatch-success.png` |
+| DynamoDB bản ghi mới, có eventId và recordKey khớp | `tv1-w3-05-dynamodb-record.png` |
+| Email SNS cho lượt đi muộn mới | `tv1-w3-05-sns-late-email.png` |
+| CloudWatch lượt lỗi, thấy UNKNOWN_CREDENTIAL và lý do | `tv1-w3-05-cloudwatch-error.png` |
+| Xem trước CSV sau khi đăng nhập, có lượt quét vừa tạo | `tv1-w3-05-admin-csv-preview.png` |
+
+Ghi kết quả kiểm thử thực tế vào `docs/test-results.md` sau khi chạy trên Lab. Worklog tuần 3 tổng hợp sau khi hoàn thành các issue tuần 3.
+
 ## Thông báo đi muộn (Issue #16)
 
 Sau khi một bản ghi `LATE` được ghi mới thành công, Lambda gửi email dạng văn bản tiếng Việt qua SNS topic do `LATE_ALERT_TOPIC_ARN` chỉ định. Email có mã nhân viên, tên, phòng ban, ca, giờ vào theo Việt Nam, khóa bản ghi và thiết bị. Quét lại cùng nhân viên/ngày/ca trả `DUPLICATE` trước bước gửi SNS. Lượt `ON_TIME` không gửi thông báo.

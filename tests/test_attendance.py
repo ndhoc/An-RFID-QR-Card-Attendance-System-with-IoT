@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import importlib.util
+import json
+import logging
 import unittest
 from datetime import time
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from botocore.exceptions import ClientError
@@ -142,6 +145,99 @@ class AttendanceTests(unittest.TestCase):
         self.db.credentials.items = [{"credentialKey": "emp-005", "active": False}]
         self.assertEqual(attendance.lambda_handler(event(), None)["status"], "INACTIVE_CREDENTIAL")
         self.assertEqual(len(self.db.records.items), 0)
+
+    def test_logs_success_with_correlation_ids_without_raw_credential(self):
+        context = SimpleNamespace(aws_request_id="request-123")
+        with self.assertLogs(attendance.LOGGER, level="INFO") as captured:
+            result = attendance.lambda_handler(event(), context)
+        start, outcome = [json.loads(record.getMessage()) for record in captured.records]
+        self.assertEqual(start, {
+            "eventId": "test-event-1", "deviceId": "rfid-qr-attendance-reader-01",
+            "requestId": "request-123", "status": "PROCESSING",
+        })
+        self.assertEqual(outcome["eventId"], start["eventId"])
+        self.assertEqual(outcome["deviceId"], start["deviceId"])
+        self.assertEqual(outcome["requestId"], "request-123")
+        self.assertEqual(outcome["status"], "ON_TIME")
+        self.assertEqual(outcome["recordKey"], result["recordKey"])
+        self.assertEqual(captured.records[-1].levelno, logging.INFO)
+        self.assertNotIn("credentialId", json.dumps([start, outcome]))
+        self.assertNotIn("RFID-12345678", json.dumps([start, outcome]))
+
+    def test_logs_late_notification_and_duplicate_outcomes(self):
+        late = event(scannedAt="2026-12-15T00:06:00Z")
+        with self.assertLogs(attendance.LOGGER, level="INFO") as captured:
+            attendance.lambda_handler(late, None)
+            attendance.lambda_handler({**late, "eventId": "duplicate-event"}, None)
+        outcomes = [json.loads(record.getMessage()) for record in captured.records][1::2]
+        self.assertEqual(outcomes[0]["status"], "LATE")
+        self.assertEqual(outcomes[0]["notificationMessageId"], "message-1")
+        self.assertEqual(outcomes[1]["status"], "DUPLICATE")
+        self.assertEqual(outcomes[1]["eventId"], "duplicate-event")
+        self.assertEqual(outcomes[1]["recordKey"], outcomes[0]["recordKey"])
+        self.assertEqual(len(self.sns_messages), 1)
+
+    def test_logs_each_rejected_scan_with_reason(self):
+        cases = [
+            (event(scannedAt="invalid"), [], "INVALID_PAYLOAD"),
+            (event(scannedAt="2026-12-15T04:00:00Z"), [], "OUTSIDE_SHIFT"),
+            (event(), [], "UNKNOWN_CREDENTIAL"),
+            (event(), [{"credentialKey": "emp-005", "active": False}], "INACTIVE_CREDENTIAL"),
+            (event(), [{"credentialKey": "emp-001"}, {"credentialKey": "emp-002"}], "AMBIGUOUS_CREDENTIAL"),
+        ]
+        for payload, credentials, expected_status in cases:
+            with self.subTest(status=expected_status):
+                self.db.credentials.items = credentials
+                with self.assertLogs(attendance.LOGGER, level="INFO") as captured:
+                    result = attendance.lambda_handler(payload, None)
+                outcome = json.loads(captured.records[-1].getMessage())
+                self.assertEqual(outcome["status"], expected_status)
+                self.assertEqual(outcome["message"], result["message"])
+                self.assertEqual(outcome["eventId"], payload["eventId"])
+                self.assertEqual(outcome["deviceId"], payload["deviceId"])
+                self.assertEqual(captured.records[-1].levelno, logging.WARNING)
+                self.assertEqual(len(self.db.records.items), 0)
+
+    def test_logs_malformed_event_without_hiding_validation_result(self):
+        for payload in (None, [], {"eventId": {}, "deviceId": 123}):
+            with self.subTest(payload=payload):
+                with self.assertLogs(attendance.LOGGER, level="INFO") as captured:
+                    result = attendance.lambda_handler(payload, None)
+                outcome = json.loads(captured.records[-1].getMessage())
+                self.assertEqual(result["status"], "INVALID_PAYLOAD")
+                self.assertIsNone(outcome["eventId"])
+                self.assertIsNone(outcome["deviceId"])
+
+    def test_logs_missing_topic_error_with_traceback_and_reraises(self):
+        with patch.dict(attendance.os.environ, {"LATE_ALERT_TOPIC_ARN": ""}):
+            with self.assertLogs(attendance.LOGGER, level="INFO") as captured:
+                with self.assertRaisesRegex(RuntimeError, "LATE_ALERT_TOPIC_ARN"):
+                    attendance.lambda_handler(event(scannedAt="2026-12-15T00:06:00Z"), None)
+        error = captured.records[-1]
+        outcome = json.loads(error.getMessage())
+        self.assertEqual(outcome["status"], "ERROR")
+        self.assertEqual(outcome["errorType"], "RuntimeError")
+        self.assertEqual(outcome["eventId"], "test-event-1")
+        self.assertEqual(error.levelno, logging.ERROR)
+        self.assertIsNotNone(error.exc_info)
+        self.assertEqual(len(self.db.records.items), 0)
+
+    def test_logs_aws_error_code_and_operation_preserving_exception(self):
+        failure = ClientError(
+            {"Error": {"Code": "AccessDenied", "Message": "not allowed"}}, "Publish"
+        )
+        with patch.object(attendance, "_publish_late_notification", side_effect=failure):
+            with self.assertLogs(attendance.LOGGER, level="INFO") as captured:
+                with self.assertRaises(ClientError) as raised:
+                    attendance.lambda_handler(event(scannedAt="2026-12-15T00:06:00Z"), None)
+        self.assertIs(raised.exception, failure)
+        outcome = json.loads(captured.records[-1].getMessage())
+        self.assertEqual(outcome["status"], "ERROR")
+        self.assertEqual(outcome["errorCode"], "AccessDenied")
+        self.assertEqual(outcome["operation"], "Publish")
+        self.assertEqual(outcome["deviceId"], "rfid-qr-attendance-reader-01")
+        self.assertIsNotNone(captured.records[-1].exc_info)
+        self.assertEqual(len(self.db.records.items), 1)
 
 
 if __name__ == "__main__":
