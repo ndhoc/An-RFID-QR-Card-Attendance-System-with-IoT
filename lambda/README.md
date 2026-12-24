@@ -264,4 +264,4 @@ Invoke-RestMethod "$apiBase/reports/monthly" -Method Post -Headers $headers -Con
 
 Kiểm tra trang `/admin` mở qua HTTPS, đăng nhập Cognito thành công, số bản ghi API khớp `AttendanceRecords` cùng tháng, phản hồi xuất báo cáo có `recordCount` khớp và tải được CSV từ URL trả về. Mỗi lần xuất sẽ ghi đè đối tượng `reports/YYYY-MM/attendance.csv` của tháng đó. URL tải có hiệu lực 300 giây.
 
-Đặc tả route, phản hồi và mã lỗi nằm trong [tài liệu API](../docs/api.md). Minh chứng kiểm thử của TV1 nằm trong [evidence/week-3](../docs/evidence/week-3/).
+Đặc tả route, phản hồi và mã lỗi nằm trong [tài liệu API](../docs/api.md). Minh chứng kiểm thử của TV1, TV2 nằm trong [evidence/week-3](../docs/evidence/week-3/). Minh chứng của triển khai TV2 nằm trong [evidence.pdf](evidence.pdf)
