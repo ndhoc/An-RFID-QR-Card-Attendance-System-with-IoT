@@ -43,11 +43,11 @@ Tài liệu này tổng hợp các quy tắc xử lý chấm công của Lambda 
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Bắt đầu ca sáng (`06:00`) | `2026-12-13T23:00:00Z` | `2026-12-14T06:00:00+07:00` | `MORNING` | `ON_TIME` — Ghi `AttendanceRecords`, không gửi SNS | PASS | [test1](docs/evidence/w3-09-tv2-01) |
 | 2 | Mốc cuối đúng giờ sáng (`07:05`) | `2026-12-14T00:05:00Z` | `2026-12-14T07:05:00+07:00` | `MORNING` | `ON_TIME` — Ghi `AttendanceRecords`, không gửi SNS | PASS | [test2](docs/evidence/w3-09-tv2-02) |
-| 3 | Bắt đầu đi muộn sáng (`07:06`) | `2026-12-14T00:06:00Z` | `2026-12-14T07:06:00+07:00` | `MORNING` | `LATE` — Ghi `AttendanceRecords`, gửi SNS đi muộn | *Chờ điền sau khi test Lab* | `docs/evidence/...` |
+| 3 | Bắt đầu đi muộn sáng (`07:06`) | `2026-12-14T00:06:00Z` | `2026-12-14T07:06:00+07:00` | `MORNING` | `LATE` — Ghi `AttendanceRecords`, gửi SNS đi muộn | [test3](docs/evidence/w3-09-tv2-03) |
 | 4 | Kết thúc ca sáng / ngoài ca (`11:00`) | `2026-12-14T04:00:00Z` | `2026-12-14T11:00:00+07:00` | Ngoài ca | `OUTSIDE_SHIFT` — Không ghi DB, không gửi SNS | PASS | [test4](docs/evidence/w3-09-tv2-04) |
 | 5 | Bắt đầu ca chiều (`12:00`) | `2026-12-14T05:00:00Z` | `2026-12-14T12:00:00+07:00` | `AFTERNOON` | `ON_TIME` — Ghi `AttendanceRecords`, không gửi SNS | PASS | [test5](docs/evidence/w3-09-tv2-05) |
 | 6 | Mốc cuối đúng giờ chiều (`13:05`) | `2026-12-14T06:05:00Z` | `2026-12-14T13:05:00+07:00` | `AFTERNOON` | `ON_TIME` — Ghi `AttendanceRecords`, không gửi SNS | PASS | [test6](docs/evidence/w3-09-tv2-06) |
-| 7 | Bắt đầu đi muộn chiều (`13:06`) | `2026-12-14T06:06:00Z` | `2026-12-14T13:06:00+07:00` | `AFTERNOON` | `LATE` — Ghi `AttendanceRecords`, gửi SNS đi muộn | *Chờ điền sau khi test Lab* | `docs/evidence/...` |
+| 7 | Bắt đầu đi muộn chiều (`13:06`) | `2026-12-14T06:06:00Z` | `2026-12-14T13:06:00+07:00` | `AFTERNOON` | `LATE` — Ghi `AttendanceRecords`, gửi SNS đi muộn | [test7](docs/evidence/w3-09-tv2-07) |
 | 8 | Kết thúc ca chiều / ngoài ca (`17:00`) | `2026-12-14T10:00:00Z` | `2026-12-14T17:00:00+07:00` | Ngoài ca | `OUTSIDE_SHIFT` — Không ghi DB, không gửi SNS | PASS | [test8](docs/evidence/w3-09-tv2-08) |
 | 9 | Quét trùng sau 5 giây (cùng nhân viên/ca) | `2026-12-14T00:05:05Z` | `2026-12-14T07:05:05+07:00` | `MORNING` | `DUPLICATE` — Không ghi đè DB, không gửi SNS | PASS | [test9](docs/evidence/w3-09-tv2-09) |
 | 10 | Ngày lễ trong ca (khung giờ muộn) | `2026-12-25T06:10:00Z` | `2026-12-25T13:10:00+07:00` | `AFTERNOON` | `HOLIDAY` — Không ghi DB, không gửi SNS | PASS | [test10](docs/evidence/w3-09-tv2-10) |
