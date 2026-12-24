@@ -26,7 +26,11 @@ ROUTES = (
     "GET /attendance",
     "POST /reports/monthly",
 )
-PROTECTED_ROUTES = frozenset({"GET /attendance", "POST /reports/monthly"})
+ROUTE_SCOPES = {
+    "GET /attendance": "attendance-api/attendance.read",
+    "POST /reports/monthly": "attendance-api/reports.write",
+}
+PROTECTED_ROUTES = frozenset(ROUTE_SCOPES)
 CORS_ALLOW_ORIGINS = ["*"]
 CORS_ALLOW_METHODS = ["GET", "POST", "OPTIONS"]
 CORS_ALLOW_HEADERS = ["Content-Type", "Authorization"]
@@ -61,6 +65,27 @@ def upload_admin_html(s3_client, bucket: str, html_path: Path = ADMIN_HTML_PATH)
         ContentType="text/html; charset=utf-8",
     )
     return f"s3://{bucket}/admin/index.html"
+
+
+def ensure_report_bucket_cors(s3_client, bucket: str, api_endpoint: str) -> None:
+    """Allow dashboard CSV previews without overwriting unrelated CORS rules."""
+    rule_id = "attendance-dashboard-csv-preview"
+    rule = {
+        "ID": rule_id,
+        "AllowedOrigins": [api_endpoint.rstrip("/")],
+        "AllowedMethods": ["GET"],
+    }
+    try:
+        rules = s3_client.get_bucket_cors(Bucket=bucket).get("CORSRules", [])
+    except ClientError as exc:
+        if exc.response.get("Error", {}).get("Code") != "NoSuchCORSConfiguration":
+            raise
+        rules = []
+    updated_rules = [item for item in rules if item.get("ID") != rule_id] + [rule]
+    if updated_rules != rules:
+        s3_client.put_bucket_cors(
+            Bucket=bucket, CORSConfiguration={"CORSRules": updated_rules}
+        )
 
 
 def ensure_lambda_function(
@@ -122,6 +147,8 @@ def ensure_jwt_authorizer(
     """Create, update, or preserve a JWT authorizer for Cognito on HTTP API."""
     authorizers = apigwv2_client.get_authorizers(ApiId=api_id).get("Items", [])
     existing = next((a for a in authorizers if a.get("Name") == authorizer_name), None)
+    if existing is not None and existing.get("AuthorizerType") != "JWT":
+        raise ValueError(f"Authorizer {authorizer_name!r} exists but is not JWT.")
     if existing is None:
         existing = next((a for a in authorizers if a.get("AuthorizerType") == "JWT"), None)
 
@@ -200,6 +227,11 @@ def ensure_http_api(
         cognito_issuer=cognito_issuer,
         cognito_audience=cognito_audience,
     )
+    if not authorizer_id:
+        raise ValueError(
+            "No JWT authorizer found. Supply --cognito-issuer and --cognito-audience; "
+            "data routes must not be deployed without authentication."
+        )
 
     integrations = apigwv2_client.get_integrations(ApiId=api_id).get("Items", [])
     existing_integration = next((it for it in integrations if it.get("IntegrationUri") == admin_lambda_arn), None)
@@ -220,9 +252,13 @@ def ensure_http_api(
         r["RouteKey"]: r for r in apigwv2_client.get_routes(ApiId=api_id).get("Items", [])
     }
     for route_key in ROUTES:
-        route_auth: dict[str, str] = {"AuthorizationType": "NONE"}
-        if route_key in PROTECTED_ROUTES and authorizer_id:
-            route_auth = {"AuthorizationType": "JWT", "AuthorizerId": authorizer_id}
+        route_auth = {"AuthorizationType": "NONE", "AuthorizationScopes": []}
+        if route_key in PROTECTED_ROUTES:
+            route_auth = {
+                "AuthorizationType": "JWT",
+                "AuthorizerId": authorizer_id,
+                "AuthorizationScopes": [ROUTE_SCOPES[route_key]],
+            }
 
         if route_key not in existing_routes:
             apigwv2_client.create_route(
@@ -234,13 +270,17 @@ def ensure_http_api(
         else:
             current = existing_routes[route_key]
             needs_update = current.get("Target") != target
-            if route_key in PROTECTED_ROUTES and authorizer_id:
+            if route_key in PROTECTED_ROUTES:
                 if (
                     current.get("AuthorizationType") != "JWT"
                     or current.get("AuthorizerId") != authorizer_id
+                    or current.get("AuthorizationScopes", []) != route_auth["AuthorizationScopes"]
                 ):
                     needs_update = True
-            elif route_key == "GET /admin" and current.get("AuthorizationType", "NONE") != "NONE":
+            elif (
+                current.get("AuthorizationType", "NONE") != "NONE"
+                or current.get("AuthorizationScopes", [])
+            ):
                 needs_update = True
 
             if needs_update:
@@ -399,6 +439,8 @@ def main() -> None:
     print(f"Admin Lambda      : {admin_action} -> {admin_arn}")
     print(f"API Gateway       : {api_action} ({api_id})")
     print(f"JWT Authorizer    : {auth_action}" + (f" ({authorizer_id})" if authorizer_id else ""))
+    for route_key, scope in ROUTE_SCOPES.items():
+        print(f"Required scope    : {route_key} -> {scope}")
     print(f"Invoke Permission : {perm_action}")
     print(f"Invoke URL        : {api_endpoint}")
     print(f"Admin Page        : {api_endpoint}/admin")

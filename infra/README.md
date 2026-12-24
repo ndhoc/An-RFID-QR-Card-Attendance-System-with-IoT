@@ -1,5 +1,11 @@
 # Hướng dẫn chạy `infra/setup_s3.py` (W1-04)
 
+## Cognito và scope cho API quản trị (W3-04, Issue #19)
+
+Làm theo [hướng dẫn Cognito TV1 từng bước](../docs/cognito-tv1-setup.md) để tạo User Pool, public App Client, managed login, user quản trị và resource server `attendance-api`. Bật hai custom scope `attendance-api/attendance.read`, `attendance-api/reports.write` cho App Client trước khi triển khai frontend mới.
+
+Script `lambda/setup_admin_api_monthly_report.py` tự gắn scope read cho `GET /attendance`, scope write cho `POST /reports/monthly`, giữ `GET /admin` công khai. Các lần triển khai lại sẽ sửa scope thiếu/sai/thừa và dùng lại JWT authorizer hiện có; nếu chưa có authorizer, phải truyền cả `--cognito-issuer` và `--cognito-audience`. Lệnh triển khai đầy đủ và ma trận kiểm thử 401/403 nằm trong hướng dẫn trên.
+
 ## Thông báo đi muộn (Issue #16)
 
 Trong AWS Academy Learner Lab đang chạy, cấu hình AWS credentials cho CloudShell hoặc máy local như phần hướng dẫn bên dưới. Từ thư mục gốc repo, chạy:
@@ -146,6 +152,8 @@ Lượt thử gửi vào buổi tối dùng thời gian quét giả lập 07:00 
 
 Chạy từ thư mục gốc của repo trong phiên AWS Academy Learner Lab đang hoạt động. Cần có Python 3.12 với `boto3`, AWS credentials của phiên Lab, `LabRole`, hai bảng DynamoDB `AttendanceRecords` và `AttendanceCredentials`, cùng một S3 bucket riêng tư trong `us-east-1`. Kiểm tra tên bucket thuộc tài khoản Lab hiện tại trước khi chạy. Ví dụ dưới đây dùng bucket `rfid-qr-attendance-reports` của lần triển khai TV1. Tên bucket trong phần W1-04 ở trên thuộc một lần triển khai khác.
 
+Từ W3-04, lệnh dưới đây dùng để triển khai lại khi đã có JWT authorizer. Lần đầu bật Cognito phải truyền thêm issuer/audience theo [hướng dẫn TV1](../docs/cognito-tv1-setup.md#5-cập-nhật-frontend-và-triển-khai).
+
 ```powershell
 .\.venv\Scripts\python.exe lambda/setup_admin_api_monthly_report.py --bucket rfid-qr-attendance-reports --region us-east-1
 ```
@@ -161,10 +169,11 @@ Khi script in `Status : PASS`, lấy `Invoke URL` từ đầu ra để kiểm th
 ```powershell
 $apiBase = "<Invoke URL>"
 Invoke-WebRequest "$apiBase/admin"
-Invoke-RestMethod "$apiBase/attendance?month=2026-12"
-Invoke-RestMethod "$apiBase/reports/monthly" -Method Post -ContentType "application/json" -Body '{"month":"2026-12"}'
+$headers = @{ Authorization = "Bearer <ACCESS_TOKEN-du-hai-scope>" }
+Invoke-RestMethod "$apiBase/attendance?month=2026-12" -Headers $headers
+Invoke-RestMethod "$apiBase/reports/monthly" -Method Post -Headers $headers -ContentType "application/json" -Body '{"month":"2026-12"}'
 ```
 
-Kiểm tra trang `/admin` mở qua HTTPS, số bản ghi API khớp `AttendanceRecords` cùng tháng, phản hồi xuất báo cáo có `recordCount` khớp và tải được CSV từ URL trả về. Mỗi lần xuất sẽ ghi đè đối tượng `reports/YYYY-MM/attendance.csv` của tháng đó. URL tải có hiệu lực 300 giây. Các route hiện không cấu hình xác thực người dùng và chỉ nên dùng dữ liệu thử nghiệm trong Lab.
+Kiểm tra trang `/admin` mở qua HTTPS, số bản ghi API khớp `AttendanceRecords` cùng tháng, phản hồi xuất báo cáo có `recordCount` khớp và tải được CSV từ URL trả về. Mỗi lần xuất sẽ ghi đè đối tượng `reports/YYYY-MM/attendance.csv` của tháng đó. URL tải có hiệu lực 300 giây. Từ W3-04, cả hai API dữ liệu yêu cầu access token và scope tương ứng; kiểm thử thêm thiếu token trả 401 và token hợp lệ thiếu scope trả 403.
 
 Đặc tả route, phản hồi và mã lỗi nằm trong [tài liệu API](../docs/api.md). Minh chứng kiểm thử của TV1 nằm trong [evidence/week-3](../docs/evidence/week-3/).
