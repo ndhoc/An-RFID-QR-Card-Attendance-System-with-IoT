@@ -146,6 +146,86 @@ class AttendanceTests(unittest.TestCase):
         self.assertEqual(attendance.lambda_handler(event(), None)["status"], "INACTIVE_CREDENTIAL")
         self.assertEqual(len(self.db.records.items), 0)
 
+    def test_unknown_rfid_and_qr_notify_without_writing_attendance(self):
+        self.db.credentials.items = []
+        for kind in ("RFID", "QR"):
+            with self.subTest(credential_type=kind):
+                payload = event(
+                    eventId=f"unknown-{kind}", credentialType=kind,
+                    credentialId=f"not-found-{kind}", scannedAt="2026-12-15T06:10:00Z",
+                )
+                with patch.object(self.db.records, "put_item") as put_item:
+                    result = attendance.lambda_handler(payload, None)
+                put_item.assert_not_called()
+                self.assertEqual(result["status"], "UNKNOWN_CREDENTIAL")
+                self.assertEqual(result["notificationMessageId"], "message-1")
+                alert = self.sns_messages[-1]
+                self.assertEqual(alert["TopicArn"], "arn:aws:sns:us-east-1:123456789012:late")
+                self.assertEqual(alert["Subject"], "Cảnh báo quét thẻ lỗi")
+                for value in ["Mã thẻ không tồn tại", "UNKNOWN_CREDENTIAL", kind,
+                              payload["deviceId"], payload["eventId"], "2026-12-15T13:10:00+07:00"]:
+                    self.assertIn(value, alert["Message"])
+                self.assertNotIn(payload["credentialId"], alert["Message"])
+        self.assertEqual(len(self.sns_messages), 2)
+        self.assertEqual(self.db.records.items, {})
+
+    def test_inactive_rfid_and_qr_notify_without_writing_attendance(self):
+        self.db.credentials.items = [{"credentialKey": "emp-005", "active": False}]
+        for kind in ("RFID", "QR"):
+            with self.subTest(credential_type=kind):
+                with patch.object(self.db.records, "put_item") as put_item:
+                    result = attendance.lambda_handler(event(credentialType=kind), None)
+                put_item.assert_not_called()
+                self.assertEqual(result["status"], "INACTIVE_CREDENTIAL")
+                self.assertEqual(result["notificationMessageId"], "message-1")
+                alert = self.sns_messages[-1]
+                self.assertIn("Thẻ đã bị vô hiệu hóa", alert["Message"])
+                self.assertIn("INACTIVE_CREDENTIAL", alert["Message"])
+                self.assertIn(f"Loại thẻ: {kind}", alert["Message"])
+                self.assertIn("2026-12-15T07:05:00+07:00", alert["Message"])
+        self.assertEqual(len(self.sns_messages), 2)
+        self.assertEqual(self.db.records.items, {})
+
+    def test_invalid_outside_and_ambiguous_do_not_send_credential_alerts(self):
+        self.db.credentials.items = [{"credentialKey": "emp-001"}, {"credentialKey": "emp-002"}]
+        for payload, expected in [
+            (None, "INVALID_PAYLOAD"),
+            (event(scannedAt="2026-12-15T13:00:00Z"), "OUTSIDE_SHIFT"),
+            (event(), "AMBIGUOUS_CREDENTIAL"),
+        ]:
+            with self.subTest(status=expected):
+                self.assertEqual(attendance.lambda_handler(payload, None)["status"], expected)
+        self.assertEqual(self.sns_messages, [])
+        self.assertEqual(self.db.records.items, {})
+
+    def test_credential_alerts_require_topic_and_never_write_on_configuration_error(self):
+        for credentials in ([], [{"credentialKey": "emp-005", "active": False}]):
+            with self.subTest(credentials=credentials):
+                self.db.credentials.items = credentials
+                with patch.dict(attendance.os.environ, {"LATE_ALERT_TOPIC_ARN": ""}):
+                    with self.assertRaisesRegex(RuntimeError, "LATE_ALERT_TOPIC_ARN"):
+                        attendance.lambda_handler(event(), None)
+        self.assertEqual(self.sns_messages, [])
+        self.assertEqual(self.db.records.items, {})
+
+    def test_credential_alert_publish_failure_is_logged_and_never_writes(self):
+        failure = ClientError(
+            {"Error": {"Code": "AccessDenied", "Message": "not allowed"}}, "Publish"
+        )
+        for credentials in ([], [{"credentialKey": "emp-005", "active": False}]):
+            with self.subTest(credentials=credentials):
+                self.db.credentials.items = credentials
+                with patch.object(self.sns, "publish", side_effect=failure):
+                    with self.assertLogs(attendance.LOGGER, level="INFO") as captured:
+                        with self.assertRaises(ClientError) as raised:
+                            attendance.lambda_handler(event(), None)
+                self.assertIs(raised.exception, failure)
+                outcome = json.loads(captured.records[-1].getMessage())
+                self.assertEqual(outcome["status"], "ERROR")
+                self.assertEqual(outcome["errorCode"], "AccessDenied")
+                self.assertEqual(outcome["operation"], "Publish")
+        self.assertEqual(self.db.records.items, {})
+
     def test_logs_success_with_correlation_ids_without_raw_credential(self):
         context = SimpleNamespace(aws_request_id="request-123")
         with self.assertLogs(attendance.LOGGER, level="INFO") as captured:
