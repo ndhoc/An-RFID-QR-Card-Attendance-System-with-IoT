@@ -49,6 +49,39 @@ def _invalid(message: str) -> dict[str, str]:
     return {"status": "INVALID_PAYLOAD", "message": message}
 
 
+def _credential_error_result(
+    payload: dict[str, str], local_at: datetime, status: str, message: str
+) -> dict[str, str]:
+    """Notify rejected credentials using the existing attendance alert topic."""
+    topic_arn = os.environ.get("LATE_ALERT_TOPIC_ARN", "").strip()
+    if not topic_arn:
+        raise RuntimeError("LATE_ALERT_TOPIC_ARN is required for credential error alerts")
+    reason = {
+        "UNKNOWN_CREDENTIAL": "Mã thẻ không tồn tại",
+        "INACTIVE_CREDENTIAL": "Thẻ đã bị vô hiệu hóa",
+    }[status]
+    response = boto3.client("sns").publish(
+        TopicArn=topic_arn,
+        Subject="Cảnh báo quét thẻ lỗi",
+        Message="\n".join([
+            "CẢNH BÁO QUÉT THẺ LỖI",
+            "",
+            f"Nguyên nhân: {reason}",
+            f"Trạng thái: {status}",
+            f"Loại thẻ: {payload['credentialType']}",
+            f"Thiết bị: {payload['deviceId']}",
+            f"Thời gian quét (Việt Nam): {local_at.isoformat(timespec='seconds')}",
+            f"Mã sự kiện: {payload['eventId']}",
+            "Không ghi nhận chấm công cho lượt quét này.",
+        ]),
+    )
+    return {
+        "status": status,
+        "message": message,
+        "notificationMessageId": response["MessageId"],
+    }
+
+
 def _parse_event(event: Any) -> tuple[dict[str, str], datetime] | dict[str, str]:
     if not isinstance(event, dict):
         return _invalid("Event must be a JSON object")
@@ -95,7 +128,7 @@ def _find_credential(table: Any, credential_type: str, credential_id: str) -> li
 
 
 def _process_event(event: Any) -> dict[str, Any]:
-    """Validate and process a scan without changing attendance or SNS semantics."""
+    """Validate a scan, notify rejected credentials, or record attendance."""
     parsed = _parse_event(event)
     if isinstance(parsed, dict):
         return parsed
@@ -112,13 +145,17 @@ def _process_event(event: Any) -> dict[str, Any]:
         db.Table(CREDENTIAL_TABLE), payload["credentialType"], payload["credentialId"]
     )
     if not credentials:
-        return {"status": "UNKNOWN_CREDENTIAL", "message": "Scan code was not found"}
+        return _credential_error_result(
+            payload, local_at, "UNKNOWN_CREDENTIAL", "Scan code was not found"
+        )
     if len(credentials) > 1:
         return {"status": "AMBIGUOUS_CREDENTIAL", "message": "Scan code matches multiple employees"}
 
     credential = credentials[0]
     if credential.get("active") is not True:
-        return {"status": "INACTIVE_CREDENTIAL", "message": "Credential is inactive"}
+        return _credential_error_result(
+            payload, local_at, "INACTIVE_CREDENTIAL", "Credential is inactive"
+        )
 
     credential_key = credential["credentialKey"]
     month_key = local_at.strftime("%Y-%m")

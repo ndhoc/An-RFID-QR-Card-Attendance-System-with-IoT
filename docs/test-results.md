@@ -199,3 +199,35 @@ fields @timestamp, @message
 Lượt reader có `OUTSIDE_SHIFT` và lý do ngoài giờ nhận chấm công. Thời gian quét 13:34 UTC tương ứng 20:34 giờ Việt Nam, ngoài khung 06:00–11:00 và 12:00–17:00. Đây là từ chối nghiệp vụ ở mức WARNING. Reader có in cảnh báo kết nối, nhưng log cùng eventId xác nhận Lambda đã nhận và xử lý sự kiện.
 
 Thay chuỗi lọc bằng `w3-05-simulated-20261224-001` để xem lượt thành công: log có `LATE`, recordKey và SNS message ID. Dùng recordKey đối chiếu DynamoDB và email; dùng mã nhân viên, ngày, ca và giờ vào đối chiếu preview/file CSV. Thời gian thực thi log là 20:46 UTC+7, còn giờ chấm công 13:10 UTC+7 là giá trị mô phỏng trong payload.
+
+## 7. Kiểm thử SNS cảnh báo thẻ lỗi (W3-07, Issue #56)
+
+### Môi trường và phương pháp
+
+- Thực hiện tối **24/12/2026** trên Learner Lab TV1, tài khoản `511321204334`, region `us-east-1`, sau khi cập nhật code Lambda `rfid-qr-attendance-processor`.
+- Dùng lại SNS topic `rfid-qr-attendance-late-alerts` qua biến `LATE_ALERT_TOPIC_ARN` và email subscription đã xác nhận. Không tạo topic mới.
+- Gửi JSON qua **IoT Core MQTT test client**, topic `attendance/scans`, deviceId `rfid-qr-attendance-reader-01`. Các thời gian quét trong ca dưới đây là **thời gian mô phỏng**, không phải giờ thực gửi sự kiện. Tiền tố eventId `w3-07-simulated-` nhận diện các lượt thử.
+- Bộ kiểm thử offline sau thay đổi đạt **36 test và 19 subtest**, gồm cảnh báo RFID/QR không tồn tại, thẻ vô hiệu hóa, không ghi công ở nhánh lỗi, lỗi cấu hình/SNS và hồi quy đi muộn.
+
+### Payload thử và kết quả nhận email
+
+Các payload dùng `credentialType`, `credentialId`, `scannedAt` theo bảng, cùng deviceId nêu trên:
+
+| Ca | eventId | Loại / mã thẻ | scannedAt (UTC) | Giờ mô phỏng UTC+7 |
+| --- | --- | --- | --- | --- |
+| RFID không tồn tại | `w3-07-simulated-unknown-rfid-001` | RFID / `RFID-W3-07-NOT-FOUND` | `2026-12-24T06:20:00Z` | 13:20 |
+| QR không tồn tại | `w3-07-simulated-unknown-qr-001` | QR / `https://attendance.local/qr/w3-07-not-found` | `2026-12-24T06:21:00Z` | 13:21 |
+| Thẻ vô hiệu hóa | `w3-07-simulated-inactive-001` | RFID / `RFID-56789012` | `2026-12-24T06:22:00Z` | 13:22 |
+| Hồi quy đi muộn | `w3-07-simulated-late-regression-001` | RFID / `RFID-23456789` | `2026-12-24T06:25:00Z` | 13:25 |
+
+| Mã ca | Kiểm tra | Kết quả thực tế | Đánh giá | Minh chứng |
+| --- | --- | --- | --- | --- |
+| W3-56-01 | RFID không tồn tại gửi cảnh báo. | Email “Cảnh báo quét thẻ lỗi” đến lúc 21:18 UTC+7, ghi nguyên nhân “Mã thẻ không tồn tại”, trạng thái UNKNOWN_CREDENTIAL, loại RFID, đúng thiết bị, giờ mô phỏng 13:20 và eventId. | PASS | [Email RFID lỗi](./evidence/week-3/tv1-w3-07-unknown-rfid-email.png) |
+| W3-56-02 | QR không tồn tại gửi cảnh báo. | Email cảnh báo đến lúc 21:20 UTC+7, ghi UNKNOWN_CREDENTIAL, loại QR, đúng thiết bị, giờ mô phỏng 13:21 và eventId. | PASS | [Email QR lỗi](./evidence/week-3/tv1-w3-07-unknown-qr-email.png) |
+| W3-56-03 | Thẻ active=false gửi cảnh báo. | Email đến lúc 21:21 UTC+7, ghi nguyên nhân “Thẻ đã bị vô hiệu hóa”, INACTIVE_CREDENTIAL, RFID, đúng thiết bị, giờ mô phỏng 13:22 và eventId. | PASS | [Email thẻ vô hiệu hóa](./evidence/week-3/tv1-w3-07-inactive-email.png) |
+| W3-56-04 | Kiểm tra lại SNS đi muộn sau khi thêm hai nhánh lỗi. | Email “Thông báo chấm công đi muộn” đến lúc 21:21 UTC+7, đúng `emp-002`, ca chiều, giờ mô phỏng 13:25, thiết bị và khóa `emp-002#2026-12-24#AFTERNOON`. DynamoDB có bản ghi LATE tương ứng. | PASS | [Email đi muộn](./evidence/week-3/tv1-w3-07-late-regression-email.png), [DynamoDB](./evidence/week-3/tv1-w3-07-no-error-records.png) |
+| W3-56-05 | Xác nhận các lượt lỗi không phát sinh chấm công sai. | Scan AttendanceRecords lúc 21:25 UTC+7, lọc `eventId Contains w3-07-simulated-`: hoàn tất quét 17 item, trả đúng 1 item của `emp-002`, trạng thái LATE. Ba event lỗi không xuất hiện trong tập kết quả. | PASS | [Bộ lọc và kết quả DynamoDB](./evidence/week-3/tv1-w3-07-no-error-records.png) |
+
+Email thẻ lỗi có nguyên nhân, trạng thái, loại thẻ, thiết bị, thời gian theo Việt Nam, eventId và thông báo không ghi nhận chấm công. Kết luận không ghi công sai dựa trên kết quả Scan DynamoDB, không chỉ dựa vào câu mô tả trong email.
+
+Hướng dẫn cấu hình và hành vi khi thiếu topic/SNS lỗi nằm trong [Lambda README](../lambda/README.md) và [hướng dẫn triển khai](../infra/README.md). Các lượt MQTT mô phỏng trên được gửi thật qua IoT Core, Lambda và SNS; không mô tả chúng là reader chạy bằng giờ thực trong ca.

@@ -23,7 +23,7 @@ Handler `attendance.lambda_handler` ghi log JSON cho từng lượt gọi, khôn
 
 - Bắt đầu: `eventId`, `deviceId`, `requestId` và `status=PROCESSING`.
 - Kết thúc bình thường: cùng các ID và trạng thái thực tế. `ON_TIME`, `LATE`, `DUPLICATE` ghi mức INFO; `INVALID_PAYLOAD`, `OUTSIDE_SHIFT`, `UNKNOWN_CREDENTIAL`, `AMBIGUOUS_CREDENTIAL`, `INACTIVE_CREDENTIAL` ghi mức WARNING, kèm `message` giải thích.
-- Thành công có thêm `monthKey`, `recordKey`, `shift` nếu kết quả có các trường này; `LATE` có thêm `notificationMessageId` khi SNS publish thành công.
+- Thành công có thêm `monthKey`, `recordKey`, `shift` nếu kết quả có các trường này; `LATE`, `UNKNOWN_CREDENTIAL`, `INACTIVE_CREDENTIAL` có thêm `notificationMessageId` khi SNS publish thành công.
 - Exception: ghi mức ERROR với `status=ERROR`, `errorType` và traceback. Lỗi AWS có thêm `errorCode` và `operation`. Exception được ném lại để Lambda vẫn ghi nhận invocation thất bại.
 - Payload không phải object hoặc ID không phải chuỗi được ghi ID `null`, vẫn trả `INVALID_PAYLOAD` như trước.
 
@@ -54,7 +54,7 @@ fields @timestamp, @message
 
 Lượt thành công cần thấy `PROCESSING` rồi `LATE` (hoặc `ON_TIME` nếu đang trước giờ muộn). Với `LATE`, đối chiếu `recordKey`/`eventId` trên DynamoDB và email SNS; sau đó tra cứu lượt này trên admin, xuất/xem trước/tải CSV và đối chiếu với DynamoDB.
 
-Lượt lỗi dùng một mã thẻ chắc chắn không tồn tại trong `AttendanceCredentials`, vẫn trong khung ca. Log cần có `PROCESSING` rồi `UNKNOWN_CREDENTIAL` và `message=Scan code was not found`. Kiểm tra không có bản ghi mang `eventId` lỗi trong DynamoDB. `UNKNOWN_CREDENTIAL` là kết quả từ chối nghiệp vụ, không phải exception của Lambda; mã hiện chỉ gửi SNS cho lượt `LATE` mới ghi thành công.
+Lượt lỗi dùng một mã thẻ chắc chắn không tồn tại trong `AttendanceCredentials`, vẫn trong khung ca. Log cần có `PROCESSING` rồi `UNKNOWN_CREDENTIAL` và `message=Scan code was not found`. Kiểm tra không có bản ghi mang `eventId` lỗi trong DynamoDB. `UNKNOWN_CREDENTIAL` là kết quả từ chối nghiệp vụ, không phải exception của Lambda; từ W3-07, nhánh này gửi SNS cảnh báo và trả thêm `notificationMessageId`.
 
 Phân biệt các nguyên nhân từ log: `OUTSIDE_SHIFT` là quét ngoài ca; `DUPLICATE` là đã có bản ghi cùng nhân viên/ngày/ca; `ERROR` kèm `AccessDenied`/`Publish` là cần kiểm tra quyền SNS của role và topic. Nếu SNS lỗi sau bước ghi DynamoDB, bản ghi có thể đã tồn tại; không suy ra `ERROR` đồng nghĩa chưa ghi dữ liệu.
 
@@ -82,6 +82,27 @@ Sau khi một bản ghi `LATE` được ghi mới thành công, Lambda gửi ema
 SNS email cần người nhận xác nhận subscription. SNS Standard cùng thao tác ghi DynamoDB không tạo thành một giao dịch: nếu SNS lỗi sau khi bản ghi đã lưu, lần quét lại sẽ trả `DUPLICATE` và không gửi bù. Theo dõi lỗi Lambda/CloudWatch và xử lý thủ công bản ghi gặp lỗi; để bảo đảm gửi lại tự động khi lỗi mạng, cần thêm hàng đợi thông báo và quy trình đối soát riêng.
 
 ## Test trực tiếp Lambda
+
+### Cảnh báo thẻ lỗi (W3-07, Issue #56)
+
+Hai nhánh `UNKNOWN_CREDENTIAL` (không tìm thấy thẻ) và `INACTIVE_CREDENTIAL` (thẻ không active) dùng lại topic trong `LATE_ALERT_TOPIC_ARN`; không cần tạo SNS topic hay biến môi trường mới. Email có tiêu đề “Cảnh báo quét thẻ lỗi”, nguyên nhân tiếng Việt, mã trạng thái, loại RFID/QR, deviceId, giờ quét UTC+7 và eventId để đối chiếu CloudWatch. Email không chứa mã thẻ thô. Cả hai nhánh kết thúc trước bước `put_item`, không tạo bản ghi chấm công.
+
+Thiếu topic hoặc SNS publish thất bại sẽ ném lại exception và ghi log ERROR; không trả thành công giả, không ghi công. Lượt payload sai, ngoài ca và thẻ ánh xạ nhiều nhân viên giữ nguyên trạng thái từ chối và không gửi cảnh báo mới. Kiểm tra khung ca vẫn diễn ra trước tra thẻ: lượt ngoài ca không đi vào hai nhánh cảnh báo thẻ lỗi. MQTT QoS 1/Lambda retry có thể làm gửi lại email cho cùng sự kiện lỗi; chưa có kho chống trùng cảnh báo thẻ lỗi.
+
+Deploy bằng bước cập nhật Lambda chấm công trong [hướng dẫn triển khai](../infra/README.md#5-tạo-hoặc-cập-nhật-lambda-chấm-công), giữ nguyên `LATE_ALERT_TOPIC_ARN` và email subscription Confirmed. Kiểm thử trên Learner Lab trong ca làm, ghi lại từng eventId:
+
+| Ca thử | Kết quả cần kiểm tra | Ảnh email dự kiến trong docs/evidence/week-3/ |
+| --- | --- | --- |
+| RFID chắc chắn không tồn tại | UNKNOWN_CREDENTIAL, có notificationMessageId; nhận email; không có AttendanceRecords mang eventId này | `tv1-w3-07-unknown-rfid-email.png` |
+| QR chắc chắn không tồn tại | UNKNOWN_CREDENTIAL, có notificationMessageId; nhận email; không có AttendanceRecords mang eventId này | `tv1-w3-07-unknown-qr-email.png` |
+| Thẻ active=false, ví dụ RFID-56789012 của emp-005 trong seed | INACTIVE_CREDENTIAL, nhận email và không ghi công | `tv1-w3-07-inactive-email.png` |
+| Thẻ active, đi muộn và chưa chấm công trong ca | LATE, DynamoDB có bản ghi mới, email đi muộn như trước | `tv1-w3-07-late-regression-email.png` |
+
+Có thể gộp log các eventId thử trong một truy vấn CloudWatch để lưu `tv1-w3-07-cloudwatch-results.png`; kiểm tra DynamoDB theo eventId của các lượt lỗi và lưu `tv1-w3-07-no-error-records.png`. Nội dung email phải có đúng loại thẻ, thiết bị và thời gian của lượt tương ứng. Lượt thành công mới cần chọn khóa nhân viên/ngày/ca chưa tồn tại, tránh DUPLICATE. Nếu thử ngoài giờ bằng payload mô phỏng trong MQTT test client, ghi rõ đó là thời gian mô phỏng và không mô tả thành reader dùng giờ thực.
+
+Chỉ bổ sung kết quả thực tế vào `docs/test-results.md` sau khi chạy các ca trên; unit test không thay cho kiểm thử nhận email trên Lab.
+
+### Test event đi muộn/đúng giờ
 
 Tạo test event đúng giờ sáng:
 

@@ -100,7 +100,7 @@ python infra/setup_late_alerts.py --email '<email-ban-kiem-soat>' --region us-ea
 
 Script tạo/dùng lại topic `rfid-qr-attendance-late-alerts` và email subscription; chạy lại với cùng email không tạo trùng. Mở email AWS SNS, chọn **Confirm subscription**; kiểm tra subscription đã Confirmed. Ghi lại Topic ARN để đặt `LATE_ALERT_TOPIC_ARN` ở Lambda chấm công.
 
-Email được gửi cho lượt `LATE` mới sau khi ghi DynamoDB thành công; `ON_TIME`, `DUPLICATE` và thẻ lỗi không gửi email trong code hiện tại. Lambda báo cáo tháng hiện tạo CSV, không publish SNS báo cáo. Không cấu hình thêm biến SNS cho `monthly_report.py` khi code chưa đọc biến đó.
+Email được gửi cho lượt `LATE` mới sau khi ghi DynamoDB thành công. Từ W3-07, hai nhánh `UNKNOWN_CREDENTIAL` và `INACTIVE_CREDENTIAL` cũng gửi cảnh báo qua cùng topic, kết thúc trước bước ghi công. `ON_TIME`, `DUPLICATE`, `OUTSIDE_SHIFT`, `INVALID_PAYLOAD` và `AMBIGUOUS_CREDENTIAL` không gửi email. Lambda báo cáo tháng hiện tạo CSV, không publish SNS báo cáo. Không cấu hình thêm biến SNS cho `monthly_report.py` khi code chưa đọc biến đó.
 
 ## 5. Tạo hoặc cập nhật Lambda chấm công
 
@@ -122,7 +122,7 @@ python -c "import boto3,io,zipfile; b=io.BytesIO(); z=zipfile.ZipFile(b,'w',zipf
 | --- | --- | --- |
 | attendance | `CREDENTIAL_TABLE` | `AttendanceCredentials` |
 | attendance | `RECORDS_TABLE` | `AttendanceRecords` |
-| attendance | `LATE_ALERT_TOPIC_ARN` | ARN topic bước 4; bắt buộc để xử lý lượt LATE |
+| attendance | `LATE_ALERT_TOPIC_ARN` | ARN topic bước 4; dùng cho LATE và cảnh báo thẻ UNKNOWN_CREDENTIAL/INACTIVE_CREDENTIAL |
 | admin_api | `REPORT_BUCKET` | Bucket riêng tư bước 3 |
 | admin_api | `ATTENDANCE_RECORDS_TABLE` | `AttendanceRecords` |
 | admin_api | `ATTENDANCE_CREDENTIALS_TABLE` | `AttendanceCredentials` |
@@ -332,7 +332,7 @@ Worklog tuần 3 tổng hợp khi hoàn thành các issue theo kế hoạch nhó
 | --- | --- |
 | Không nhận lệnh `aws` | Dùng các lệnh Python/Boto3 của hướng dẫn này; AWS CLI không phải điều kiện bắt buộc |
 | ExpiredToken / NoCredentialsError | Start Lab, cập nhật đủ ba credentials, đường dẫn AWS_SHARED_CREDENTIALS_FILE và profile/biến môi trường |
-| LATE_ALERT_TOPIC_ARN thiếu | Đặt đúng ARN topic của Lab; lượt LATE sẽ lỗi trước bước ghi DynamoDB nếu thiếu biến |
+| LATE_ALERT_TOPIC_ARN thiếu | Đặt đúng ARN topic của Lab; lượt LATE và nhánh cảnh báo thẻ lỗi sẽ báo lỗi, không ghi công nếu thiếu biến |
 | MQTT không tới Lambda | Endpoint, certificate Active, policy gắn certificate, client ID/topic ARN, IoT Rule Active, quyền invoke Lambda; đối chiếu eventId |
 | OUTSIDE_SHIFT / DUPLICATE | Ngoài ca hoặc đã có khóa nhân viên/ngày/ca; đây là kết quả nghiệp vụ, không sửa dữ liệu thật để ép thành công |
 | ERROR khi SNS Publish | Xem traceback/errorCode/operation, quyền SNS và subscription; DynamoDB có thể đã ghi trước lỗi, quét lại không tự gửi bù |
