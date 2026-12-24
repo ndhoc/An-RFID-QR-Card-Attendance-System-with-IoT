@@ -15,6 +15,7 @@
 - `scannedAt` bắt buộc là ISO 8601 UTC. Lambda đổi sang UTC+7 trước khi xác định ngày, tháng và ca.
 - Ca sáng: 06:00 đến trước 11:00; ca chiều: 12:00 đến trước 17:00. Đúng 07:05 hoặc 13:05 là `ON_TIME`, sau mốc là `LATE`.
 - Khóa ghi công là `{credentialKey}#{YYYY-MM-DD}#{shift}`. Ghi có điều kiện trả `DUPLICATE` nếu nhân viên đã check-in trong cùng ngày và ca.
+- Biến môi trường tùy chọn `HOLIDAY_DATES` chứa danh sách ngày lễ theo giờ Việt Nam (`YYYY-MM-DD`, phân cách bằng dấu phẩy, ví dụ `2026-12-25,2027-01-01`). Lượt quét hợp lệ trong ca vào ngày lễ trả về `HOLIDAY`, không ghi bản ghi vào `AttendanceRecords` và không gửi SNS đi muộn.
 - Payload thiếu/sai, mã không tồn tại, credential không hoạt động và thời điểm ngoài ca đều không ghi vào `AttendanceRecords`.
 
 ## Log chấm công trên CloudWatch (W3-05, Issue #20)
@@ -121,6 +122,85 @@ Kết quả đầu tiên phải là `ON_TIME` với `recordKey=emp-001#2026-12-1
 Để thử đi muộn chiều, đổi `eventId`, dùng `credentialType=QR`, `credentialId=https://attendance.local/qr/emp-001` và `scannedAt=2026-12-15T06:06:00Z`; kết quả phải là `LATE` với ca `AFTERNOON`. Đổi `credentialId` thành mã không tồn tại để thử `UNKNOWN_CREDENTIAL`; bỏ một trường bắt buộc để thử `INVALID_PAYLOAD`; dùng `scannedAt=2026-12-15T04:00:00Z` để thử `OUTSIDE_SHIFT`.
 
 Các bản ghi mẫu cũ trong Learner Lab dùng `recordKey` có giờ/phút và chưa được chuyển đổi. Dùng ngày chưa có bản ghi cũ để thử chống trùng, hoặc xử lý dữ liệu cũ trước khi kiểm thử cùng ngày.
+
+### Xử lý ngày lễ (`HOLIDAY_DATES`) và các ca biên (Edge Cases) cho TV1
+
+- **Ngày lễ (`HOLIDAY_DATES`):** Cấu hình biến môi trường `HOLIDAY_DATES` trên Lambda dạng `YYYY-MM-DD` phân cách bằng dấu phẩy (ví dụ `2026-12-25,2027-01-01`). Khi có lượt quét hợp lệ (payload đúng, trong giờ ca, credential `active=true`) vào ngày thuộc `HOLIDAY_DATES`, Lambda trả về `status = "HOLIDAY"`, **không ghi công** vào `AttendanceRecords` và **không gửi SNS đi muộn** (kể cả khi quét ở khung giờ sau `07:05` / `13:05`). Lượt quét ngoài ca vào ngày lễ vẫn trả `OUTSIDE_SHIFT`.
+- **Chuyển ngày/tháng theo `UTC+7`:** Mốc từ `17:00:00Z` trở đi theo UTC đã sang ngày mới ở Việt Nam (ví dụ `2026-12-31T23:05:00Z` tương ứng `2027-01-01T06:05:00+07:00`, `monthKey = 2027-01`).
+- **Quét trùng sau 5 giây:** Hai lượt quét hợp lệ cùng nhân viên/ngày/ca cách nhau 5 giây vẫn dùng chung một `recordKey`; lượt thứ hai trả `DUPLICATE` và không gửi SNS.
+- **Thời điểm bắt đầu ca:** Ca sáng bắt đầu từ `06:00` (`23:00:00Z` ngày hôm trước), ca chiều bắt đầu từ `12:00` (`05:00:00Z`). Trước các mốc này (`05:59:59`, `11:59:59`) trả `OUTSIDE_SHIFT`.
+
+#### Payload mẫu cho TV1 test trên IoT Core / Lambda
+
+*(Giả sử đang cấu hình `HOLIDAY_DATES=2026-12-25,2027-01-01`)*
+
+1. **Ngày lễ trong ca (khung giờ đi muộn — kỳ vọng `HOLIDAY`, không ghi DynamoDB, không gửi SNS):**
+
+```json
+{
+  "eventId": "tv1-holiday-late-01",
+  "deviceId": "rfid-qr-attendance-reader-01",
+  "credentialType": "RFID",
+  "credentialId": "RFID-12345678",
+  "scannedAt": "2026-12-25T06:10:00Z"
+}
+```
+
+2. **Chuyển ngày/tháng theo `UTC+7` (`2026-12-31T23:05:00Z` -> `2027-01-01T06:05:00+07:00`, `monthKey = 2027-01`):**
+
+```json
+{
+  "eventId": "tv1-rollover-month-01",
+  "deviceId": "rfid-qr-attendance-reader-01",
+  "credentialType": "RFID",
+  "credentialId": "RFID-12345678",
+  "scannedAt": "2026-12-31T23:05:00Z"
+}
+```
+
+3. **Quét trùng sau 5 giây (gửi lần 1 -> `ON_TIME`, gửi lần 2 -> `DUPLICATE`):**
+
+```json
+{
+  "eventId": "tv1-dup-5s-01",
+  "deviceId": "rfid-qr-attendance-reader-01",
+  "credentialType": "RFID",
+  "credentialId": "RFID-12345678",
+  "scannedAt": "2026-12-15T00:05:00Z"
+}
+```
+
+```json
+{
+  "eventId": "tv1-dup-5s-02",
+  "deviceId": "rfid-qr-attendance-reader-01",
+  "credentialType": "RFID",
+  "credentialId": "RFID-12345678",
+  "scannedAt": "2026-12-15T00:05:05Z"
+}
+```
+
+4. **Thời điểm bắt đầu ca sáng `06:00` (`23:00:00Z` hôm trước) và ca chiều `12:00` (`05:00:00Z`):**
+
+```json
+{
+  "eventId": "tv1-shift-start-morning",
+  "deviceId": "rfid-qr-attendance-reader-01",
+  "credentialType": "RFID",
+  "credentialId": "RFID-12345678",
+  "scannedAt": "2026-12-15T23:00:00Z"
+}
+```
+
+```json
+{
+  "eventId": "tv1-shift-start-afternoon",
+  "deviceId": "rfid-qr-attendance-reader-01",
+  "credentialType": "QR",
+  "credentialId": "https://attendance.local/qr/emp-001",
+  "scannedAt": "2026-12-16T05:00:00Z"
+}
+```
 
 ---
 

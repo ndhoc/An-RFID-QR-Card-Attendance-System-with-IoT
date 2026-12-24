@@ -90,11 +90,15 @@ class AttendanceTests(unittest.TestCase):
         return {"MessageId": "message-1"}
 
     def test_shift_boundaries(self):
+        self.assertIsNone(attendance._shift_and_status(time(5, 59, 59)))
+        self.assertEqual(attendance._shift_and_status(time(6, 0)), ("MORNING", "ON_TIME"))
         self.assertEqual(attendance._shift_and_status(time(7, 5)), ("MORNING", "ON_TIME"))
         self.assertEqual(attendance._shift_and_status(time(7, 5, 1)), ("MORNING", "LATE"))
+        self.assertIsNone(attendance._shift_and_status(time(11)))
+        self.assertIsNone(attendance._shift_and_status(time(11, 59, 59)))
+        self.assertEqual(attendance._shift_and_status(time(12, 0)), ("AFTERNOON", "ON_TIME"))
         self.assertEqual(attendance._shift_and_status(time(13, 5)), ("AFTERNOON", "ON_TIME"))
         self.assertEqual(attendance._shift_and_status(time(13, 5, 1)), ("AFTERNOON", "LATE"))
-        self.assertIsNone(attendance._shift_and_status(time(11)))
         self.assertIsNone(attendance._shift_and_status(time(17)))
 
     def test_on_time_and_duplicate_share_one_record(self):
@@ -145,6 +149,68 @@ class AttendanceTests(unittest.TestCase):
         self.db.credentials.items = [{"credentialKey": "emp-005", "active": False}]
         self.assertEqual(attendance.lambda_handler(event(), None)["status"], "INACTIVE_CREDENTIAL")
         self.assertEqual(len(self.db.records.items), 0)
+
+    def test_holiday_skips_record_and_sns(self):
+        with patch.dict(
+            attendance.os.environ,
+            {"HOLIDAY_DATES": "2026-12-25, 2027-01-01", "LATE_ALERT_TOPIC_ARN": ""},
+        ):
+            on_time_holiday = attendance.lambda_handler(
+                event(eventId="holiday-1", scannedAt="2026-12-25T00:05:00Z"), None
+            )
+            self.assertEqual(on_time_holiday["status"], "HOLIDAY")
+            self.assertEqual(on_time_holiday["date"], "2026-12-25")
+
+            late_holiday = attendance.lambda_handler(
+                event(eventId="holiday-2", scannedAt="2026-12-25T06:10:00Z"), None
+            )
+            self.assertEqual(late_holiday["status"], "HOLIDAY")
+            self.assertEqual(late_holiday["shift"], "AFTERNOON")
+
+            outside_holiday = attendance.lambda_handler(
+                event(eventId="holiday-3", scannedAt="2026-12-25T04:00:00Z"), None
+            )
+            self.assertEqual(outside_holiday["status"], "OUTSIDE_SHIFT")
+
+            self.assertEqual(self.db.records.items, {})
+            self.assertEqual(self.sns_messages, [])
+
+            normal_day = attendance.lambda_handler(
+                event(eventId="normal-1", scannedAt="2026-12-26T00:05:00Z"), None
+            )
+            self.assertEqual(normal_day["status"], "ON_TIME")
+            self.assertEqual(len(self.db.records.items), 1)
+
+    def test_utc_plus_7_day_and_month_rollover(self):
+        day_rollover = attendance.lambda_handler(
+            event(eventId="rollover-day", scannedAt="2026-12-15T23:00:00Z"), None
+        )
+        self.assertEqual(day_rollover["status"], "ON_TIME")
+        self.assertEqual(day_rollover["monthKey"], "2026-12")
+        self.assertEqual(day_rollover["recordKey"], "emp-001#2026-12-16#MORNING")
+        self.assertEqual(day_rollover["checkIn"], "2026-12-16T06:00:00+07:00")
+
+        month_rollover = attendance.lambda_handler(
+            event(eventId="rollover-month", scannedAt="2026-12-31T23:05:00Z"), None
+        )
+        self.assertEqual(month_rollover["status"], "ON_TIME")
+        self.assertEqual(month_rollover["monthKey"], "2027-01")
+        self.assertEqual(month_rollover["recordKey"], "emp-001#2027-01-01#MORNING")
+        self.assertEqual(month_rollover["checkIn"], "2027-01-01T06:05:00+07:00")
+
+    def test_duplicate_scan_after_5_seconds(self):
+        first = attendance.lambda_handler(
+            event(eventId="dup-1", scannedAt="2026-12-15T00:05:00Z"), None
+        )
+        self.assertEqual(first["status"], "ON_TIME")
+
+        second = attendance.lambda_handler(
+            event(eventId="dup-2", scannedAt="2026-12-15T00:05:05Z"), None
+        )
+        self.assertEqual(second["status"], "DUPLICATE")
+        self.assertEqual(second["recordKey"], "emp-001#2026-12-15#MORNING")
+        self.assertEqual(len(self.db.records.items), 1)
+        self.assertEqual(self.sns_messages, [])
 
     def test_unknown_rfid_and_qr_notify_without_writing_attendance(self):
         self.db.credentials.items = []

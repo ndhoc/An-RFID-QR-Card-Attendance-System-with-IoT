@@ -54,6 +54,8 @@ Một nhân viên chỉ có một `recordKey` cho mỗi ngày và ca. Lambda ghi
 
 Ca sáng nhận check-in từ 06:00 đến trước 11:00, ca chiều từ 12:00 đến trước 17:00 theo giờ Việt Nam. Đúng 07:05 hoặc 13:05 vẫn là `ON_TIME`; sau các mốc đó là `LATE`. Lambda chỉ ghi bản ghi cho credential còn hiệu lực.
 
+Biến môi trường `HOLIDAY_DATES` trên Lambda cấu hình danh sách ngày lễ theo giờ Việt Nam (`YYYY-MM-DD`, phân cách bằng dấu phẩy, ví dụ `2026-12-25,2027-01-01`). Khi có lượt quét hợp lệ trong ca vào ngày nằm trong `HOLIDAY_DATES`, Lambda trả về trạng thái `HOLIDAY`, không ghi bản ghi vào `AttendanceRecords` và không gửi thông báo SNS đi muộn.
+
 Với bảng hiện tại, `cardId` và `qrCode` không phải khóa hoặc chỉ mục. Lambda dùng `Scan` với bộ lọc tương ứng để tìm credential; cách này phù hợp dữ liệu mẫu nhỏ nhưng cần chỉ mục hoặc cấu trúc tra cứu khác khi số nhân viên tăng.
 
 ### Item mẫu
