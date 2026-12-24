@@ -158,3 +158,44 @@ python lambda/setup_admin_api_monthly_report.py `
 | W3-19-16 | Kiểm tra đầu ra script sau khi triển khai lại. | Lúc **20:11:01 UTC+7 ngày 24/12/2026**, script báo `Preserved existing JWT authorizer (cognito-jwt-authorizer) (63q3sy)`, in đúng scope của cả hai route và kết thúc `Status: PASS`. | PASS | [Đầu ra triển khai lại](./evidence/week-3/tv1-w3-04-redeploy-preserves-auth.png) |
 
 Hướng dẫn cấu hình và tái hiện các ca thử: [Cognito TV1](./cognito-tv1-setup.md). Đặc tả request, scope và mã phản hồi: [API quản trị](./api.md).
+
+## 6. Kiểm thử tích hợp và theo dõi CloudWatch (W3-05, Issue #20)
+
+### Môi trường và dữ liệu thử
+
+- Thực hiện ngày **24/12/2026** trên Learner Lab TV1, region `us-east-1`, Lambda `rfid-qr-attendance-processor`; topic `attendance/scans`, bảng `AttendanceRecords`, bucket `rfid-qr-attendance-reports` và trang admin như các mục trên.
+- Lambda đã được cập nhật để ghi log JSON gồm `eventId`, `deviceId`, `requestId`, trạng thái và lý do từ chối. Exception được ghi traceback; lỗi AWS có thêm mã lỗi và tên thao tác. Bộ kiểm thử offline sau thay đổi đạt **31 test và 8 subtest**.
+- Lượt reader dùng giờ thực: `eventId=b1ddb776-1287-459e-ac51-b0f833b4c1d7`, `scannedAt=2026-12-24T13:34:16Z`, tương ứng **20:34:16 UTC+7**. Reader gửi qua MQTT và Lambda xử lý thành `OUTSIDE_SHIFT`.
+- Lượt thành công dùng **MQTT test client với thời gian mô phỏng**, `eventId=w3-05-simulated-20261224-001`, `deviceId=rfid-qr-attendance-reader-01`, RFID `RFID-12345678`, `scannedAt=2026-12-24T06:10:00Z`, tương ứng **13:10 UTC+7**. Trước khi gửi, TV1 query khóa `emp-001#2026-12-24#AFTERNOON` và xác nhận chưa có bản ghi. Sự kiện được gửi thực tế lúc khoảng **20:46 UTC+7** qua topic `attendance/scans`; IoT Rule gọi Lambda, ghi DynamoDB và publish SNS.
+- Bản ghi có tiền tố `simulated` trong `eventId` là dữ liệu kiểm thử. Lượt thành công này xác nhận tích hợp từ MQTT test client trở đi; lượt reader riêng xác nhận đường đi đến Lambda và xử lý ngoài ca.
+
+### Ca kiểm thử và kết quả thực tế
+
+| Mã ca | Thao tác | Kết quả thực tế | Đánh giá | Minh chứng |
+| --- | --- | --- | --- | --- |
+| W3-20-01 | Chạy reader bằng giờ thực ngoài ca, tìm log theo eventId. | Reader in sự kiện lúc 20:34:16 UTC+7; CloudWatch có `PROCESSING` và `OUTSIDE_SHIFT` cho cùng eventId/deviceId, kèm lý do `Scan is outside check-in hours`. | PASS | [Reader](./evidence/week-3/tv1-w3-05-reader-outside-shift.png), [CloudWatch ngoài ca](./evidence/week-3/tv1-w3-05-cloudwatch-error.png) |
+| W3-20-02 | Gửi lượt mô phỏng 13:10 qua MQTT test client và tra CloudWatch. | Log kết quả lúc 13:46:26.228 UTC ghi `LATE`, `monthKey=2026-12`, `recordKey=emp-001#2026-12-24#AFTERNOON`, `shift=AFTERNOON`, có `notificationMessageId`. | PASS | [CloudWatch thành công](./evidence/week-3/tv1-w3-05-cloudwatch-success.png) |
+| W3-20-03 | Query bản ghi DynamoDB theo monthKey và recordKey của log. | Trả đúng 1 item của `emp-001`, ca `AFTERNOON`, trạng thái `LATE`, phương thức RFID; eventId nhận diện lượt mô phỏng. | PASS | [Bản ghi DynamoDB](./evidence/week-3/tv1-w3-05-dynamodb-record.png) |
+| W3-20-04 | Kiểm tra hộp thư đã đăng ký SNS. | Nhận email “Thông báo chấm công đi muộn” lúc 20:46 UTC+7; nội dung có `emp-001`, giờ vào mô phỏng `2026-12-24T13:10:00+07:00`, đúng deviceId và recordKey. | PASS | [Email SNS](./evidence/week-3/tv1-w3-05-sns-late-email.png) |
+| W3-20-05 | Đăng nhập admin, tải dữ liệu tháng 2026-12, xuất và xem trước CSV. | Dashboard và thẻ báo cáo hiển thị 14 bản ghi. Preview có dòng `emp-001`, ngày 24/12/2026, ca `AFTERNOON`, giờ vào 13:10 UTC+7, `LATE`, RFID và đúng deviceId. | PASS | [Admin và preview](./evidence/week-3/tv1-w3-05-admin-csv-preview.png) |
+| W3-20-06 | Tải CSV từ admin và đối chiếu lượt vừa tạo với DynamoDB, log và preview. | File người dùng cung cấp `attendance(6).csv` có đúng 7 cột, 14 dòng dữ liệu; đúng 1 dòng khớp đủ bảy giá trị của lượt mô phỏng. Đã lưu bản sao nguyên nội dung vào thư mục minh chứng. | PASS | [CSV đã kiểm tra](./evidence/week-3/tv1-w3-05-attendance-2026-12.csv), [DynamoDB](./evidence/week-3/tv1-w3-05-dynamodb-record.png), [preview](./evidence/week-3/tv1-w3-05-admin-csv-preview.png) |
+
+Dòng dữ liệu mô phỏng đã đối chiếu trong file CSV:
+
+```csv
+emp-001,2026-12-24,AFTERNOON,2026-12-24T13:10:00+07:00,LATE,RFID,rfid-qr-attendance-reader-01
+```
+
+### Cách xác định nguyên nhân qua CloudWatch
+
+Trong log group `/aws/lambda/rfid-qr-attendance-processor`, lọc theo eventId của lượt cần kiểm tra:
+
+```text
+fields @timestamp, @message
+| filter @message like /b1ddb776-1287-459e-ac51-b0f833b4c1d7/
+| sort @timestamp asc
+```
+
+Lượt reader có `OUTSIDE_SHIFT` và lý do ngoài giờ nhận chấm công. Thời gian quét 13:34 UTC tương ứng 20:34 giờ Việt Nam, ngoài khung 06:00–11:00 và 12:00–17:00. Đây là từ chối nghiệp vụ ở mức WARNING. Reader có in cảnh báo kết nối, nhưng log cùng eventId xác nhận Lambda đã nhận và xử lý sự kiện.
+
+Thay chuỗi lọc bằng `w3-05-simulated-20261224-001` để xem lượt thành công: log có `LATE`, recordKey và SNS message ID. Dùng recordKey đối chiếu DynamoDB và email; dùng mã nhân viên, ngày, ca và giờ vào đối chiếu preview/file CSV. Thời gian thực thi log là 20:46 UTC+7, còn giờ chấm công 13:10 UTC+7 là giá trị mô phỏng trong payload.

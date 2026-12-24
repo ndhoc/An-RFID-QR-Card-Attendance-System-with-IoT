@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import logging
 import os
 from datetime import datetime, time, timedelta, timezone
 from typing import Any
@@ -15,6 +17,8 @@ VN_TIMEZONE = timezone(timedelta(hours=7))
 REQUIRED_FIELDS = ("eventId", "deviceId", "credentialType", "credentialId", "scannedAt")
 CREDENTIAL_TABLE = os.environ.get("CREDENTIAL_TABLE", "AttendanceCredentials")
 RECORDS_TABLE = os.environ.get("RECORDS_TABLE", "AttendanceRecords")
+LOGGER = logging.getLogger(__name__)
+LOGGER.setLevel(logging.INFO)
 
 
 def _publish_late_notification(topic_arn: str, record: dict[str, Any], credential: dict[str, Any]) -> str:
@@ -90,8 +94,8 @@ def _find_credential(table: Any, credential_type: str, credential_id: str) -> li
         scan_args["ExclusiveStartKey"] = page["LastEvaluatedKey"]
 
 
-def lambda_handler(event: Any, context: Any) -> dict[str, Any]:
-    """Accept the JSON payload selected by an IoT Rule or a direct Lambda test."""
+def _process_event(event: Any) -> dict[str, Any]:
+    """Validate and process a scan without changing attendance or SNS semantics."""
     parsed = _parse_event(event)
     if isinstance(parsed, dict):
         return parsed
@@ -159,4 +163,34 @@ def lambda_handler(event: Any, context: Any) -> dict[str, Any]:
     }
     if status == "LATE":
         result["notificationMessageId"] = _publish_late_notification(topic_arn, record, credential)
+    return result
+
+
+def lambda_handler(event: Any, context: Any) -> dict[str, Any]:
+    """Process an IoT scan and log correlation IDs, outcome, and exceptions."""
+    source = event if isinstance(event, dict) else {}
+    log_context = {
+        key: source[key] if isinstance(source.get(key), str) else None
+        for key in ("eventId", "deviceId")
+    }
+    log_context["requestId"] = getattr(context, "aws_request_id", None)
+    LOGGER.info(json.dumps({**log_context, "status": "PROCESSING"}, ensure_ascii=False))
+    try:
+        result = _process_event(event)
+    except Exception as exc:
+        failure = {**log_context, "status": "ERROR", "errorType": type(exc).__name__}
+        if isinstance(exc, ClientError):
+            failure["errorCode"] = exc.response.get("Error", {}).get("Code")
+            failure["operation"] = exc.operation_name
+        LOGGER.exception(json.dumps(failure, ensure_ascii=False))
+        raise
+
+    outcome = {
+        **log_context,
+        **{key: result[key] for key in (
+            "status", "message", "monthKey", "recordKey", "shift", "notificationMessageId"
+        ) if key in result},
+    }
+    log = LOGGER.info if result["status"] in ("ON_TIME", "LATE", "DUPLICATE") else LOGGER.warning
+    log(json.dumps(outcome, ensure_ascii=False))
     return result
