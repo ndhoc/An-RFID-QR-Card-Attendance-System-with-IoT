@@ -26,6 +26,10 @@ ROUTES = (
     "GET /attendance",
     "POST /reports/monthly",
 )
+PROTECTED_ROUTES = frozenset({"GET /attendance", "POST /reports/monthly"})
+CORS_ALLOW_ORIGINS = ["*"]
+CORS_ALLOW_METHODS = ["GET", "POST", "OPTIONS"]
+CORS_ALLOW_HEADERS = ["Content-Type", "Authorization"]
 
 
 def build_zip_bytes(source_file: Path, archive_name: str) -> bytes:
@@ -47,7 +51,7 @@ def get_lab_role_arn(iam_client, account_id: str, role_name: str = "LabRole") ->
 
 
 def upload_admin_html(s3_client, bucket: str, html_path: Path = ADMIN_HTML_PATH) -> str:
-    """Upload the dashboard at the same S3 key read by admin_api."""
+    """Upload admin/index.html to the private S3 bucket as admin/index.html."""
     if not html_path.is_file():
         raise FileNotFoundError(f"Khong tim thay file giao dien: {html_path}")
     s3_client.put_object(
@@ -57,30 +61,6 @@ def upload_admin_html(s3_client, bucket: str, html_path: Path = ADMIN_HTML_PATH)
         ContentType="text/html; charset=utf-8",
     )
     return f"s3://{bucket}/admin/index.html"
-
-
-def ensure_report_bucket_cors(s3_client, bucket: str, api_endpoint: str) -> None:
-    """Allow the dashboard to fetch presigned CSVs, preserving other CORS rules."""
-    rule_id = "attendance-dashboard-csv-preview"
-    rule = {
-        "ID": rule_id,
-        "AllowedOrigins": [api_endpoint.rstrip("/")],
-        "AllowedMethods": ["GET"],
-    }
-    try:
-        rules = s3_client.get_bucket_cors(Bucket=bucket).get("CORSRules", [])
-    except ClientError as exc:
-        if exc.response.get("Error", {}).get("Code") != "NoSuchCORSConfiguration":
-            raise
-        rules = []
-
-    updated_rules = [item for item in rules if item.get("ID") != rule_id]
-    updated_rules.append(rule)
-    if updated_rules != rules:
-        s3_client.put_bucket_cors(
-            Bucket=bucket,
-            CORSConfiguration={"CORSRules": updated_rules},
-        )
 
 
 def ensure_lambda_function(
@@ -131,34 +111,95 @@ def ensure_lambda_function(
     return "Created new function", created["FunctionArn"]
 
 
+def ensure_jwt_authorizer(
+    apigwv2_client,
+    *,
+    api_id: str,
+    authorizer_name: str,
+    cognito_issuer: str | None = None,
+    cognito_audience: str | None = None,
+) -> tuple[str, str | None]:
+    """Create, update, or preserve a JWT authorizer for Cognito on HTTP API."""
+    authorizers = apigwv2_client.get_authorizers(ApiId=api_id).get("Items", [])
+    existing = next((a for a in authorizers if a.get("Name") == authorizer_name), None)
+    if existing is None:
+        existing = next((a for a in authorizers if a.get("AuthorizerType") == "JWT"), None)
+
+    if cognito_issuer and cognito_audience:
+        issuer = cognito_issuer.rstrip("/")
+        jwt_cfg = {"Issuer": issuer, "Audience": [cognito_audience]}
+        identity_source = ["$request.header.Authorization"]
+        if existing is None:
+            created = apigwv2_client.create_authorizer(
+                ApiId=api_id,
+                Name=authorizer_name,
+                AuthorizerType="JWT",
+                IdentitySource=identity_source,
+                JwtConfiguration=jwt_cfg,
+            )
+            return "Created JWT authorizer", created["AuthorizerId"]
+
+        apigwv2_client.update_authorizer(
+            ApiId=api_id,
+            AuthorizerId=existing["AuthorizerId"],
+            Name=authorizer_name,
+            AuthorizerType="JWT",
+            IdentitySource=identity_source,
+            JwtConfiguration=jwt_cfg,
+        )
+        return "Updated JWT authorizer", existing["AuthorizerId"]
+
+    if existing is not None:
+        return f"Preserved existing JWT authorizer ({existing.get('Name')})", existing["AuthorizerId"]
+
+    return "No JWT authorizer configured", None
+
+
 def ensure_http_api(
     apigwv2_client,
     *,
     api_name: str,
     admin_lambda_arn: str,
-) -> tuple[str, str, str]:
-    """Create or reuse HTTP API, Lambda proxy integration, routes, and $default stage."""
+    authorizer_name: str = "cognito-jwt-authorizer",
+    cognito_issuer: str | None = None,
+    cognito_audience: str | None = None,
+) -> tuple[str, str, str, str, str | None]:
+    """Create or reuse HTTP API, CORS, JWT authorizer, routes, and $default stage."""
     apis = apigwv2_client.get_apis().get("Items", [])
     existing_api = next((item for item in apis if item.get("Name") == api_name), None)
+    cors_config = {
+        "AllowOrigins": CORS_ALLOW_ORIGINS,
+        "AllowMethods": CORS_ALLOW_METHODS,
+        "AllowHeaders": CORS_ALLOW_HEADERS,
+    }
 
     if existing_api is None:
         api = apigwv2_client.create_api(
             Name=api_name,
             ProtocolType="HTTP",
-            CorsConfiguration={
-                "AllowOrigins": ["*"],
-                "AllowMethods": ["GET", "POST", "OPTIONS"],
-                "AllowHeaders": ["Content-Type"],
-            },
+            CorsConfiguration=cors_config,
             Tags=REQUIRED_TAGS,
         )
         api_action = "Created new HTTP API"
     else:
         api = existing_api
+        existing_headers = {
+            h.lower() for h in api.get("CorsConfiguration", {}).get("AllowHeaders", [])
+        }
+        if "authorization" not in existing_headers:
+            apigwv2_client.update_api(ApiId=api["ApiId"], CorsConfiguration=cors_config)
         api_action = "Reused existing HTTP API"
 
     api_id = api["ApiId"]
     api_endpoint = api["ApiEndpoint"]
+
+    auth_action, authorizer_id = ensure_jwt_authorizer(
+        apigwv2_client,
+        api_id=api_id,
+        authorizer_name=authorizer_name,
+        cognito_issuer=cognito_issuer,
+        cognito_audience=cognito_audience,
+    )
 
     integrations = apigwv2_client.get_integrations(ApiId=api_id).get("Items", [])
     existing_integration = next((it for it in integrations if it.get("IntegrationUri") == admin_lambda_arn), None)
@@ -179,24 +220,46 @@ def ensure_http_api(
         r["RouteKey"]: r for r in apigwv2_client.get_routes(ApiId=api_id).get("Items", [])
     }
     for route_key in ROUTES:
+        route_auth: dict[str, str] = {"AuthorizationType": "NONE"}
+        if route_key in PROTECTED_ROUTES and authorizer_id:
+            route_auth = {"AuthorizationType": "JWT", "AuthorizerId": authorizer_id}
+
         if route_key not in existing_routes:
-            apigwv2_client.create_route(ApiId=api_id, RouteKey=route_key, Target=target)
-        elif existing_routes[route_key].get("Target") != target:
-            apigwv2_client.update_route(
+            apigwv2_client.create_route(
                 ApiId=api_id,
-                RouteId=existing_routes[route_key]["RouteId"],
+                RouteKey=route_key,
                 Target=target,
+                **route_auth,
             )
+        else:
+            current = existing_routes[route_key]
+            needs_update = current.get("Target") != target
+            if route_key in PROTECTED_ROUTES and authorizer_id:
+                if (
+                    current.get("AuthorizationType") != "JWT"
+                    or current.get("AuthorizerId") != authorizer_id
+                ):
+                    needs_update = True
+            elif route_key == "GET /admin" and current.get("AuthorizationType", "NONE") != "NONE":
+                needs_update = True
+
+            if needs_update:
+                apigwv2_client.update_route(
+                    ApiId=api_id,
+                    RouteId=current["RouteId"],
+                    Target=target,
+                    **route_auth,
+                )
 
     stages = {
         s["StageName"]: s for s in apigwv2_client.get_stages(ApiId=api_id).get("Items", [])
-}
+    }
     if "$default" not in stages:
         apigwv2_client.create_stage(ApiId=api_id, StageName="$default", AutoDeploy=True)
     elif not stages["$default"].get("AutoDeploy"):
         apigwv2_client.update_stage(ApiId=api_id, StageName="$default", AutoDeploy=True)
 
-    return api_action, api_id, api_endpoint
+    return api_action, api_id, api_endpoint, auth_action, authorizer_id
 
 
 def ensure_api_invoke_permission(
@@ -247,7 +310,25 @@ def main() -> None:
         default="rfid-qr-attendance-admin-api",
         help="Ten HTTP API Gateway (mac dinh: rfid-qr-attendance-admin-api)",
     )
+    parser.add_argument(
+        "--cognito-issuer",
+        default=None,
+        help="Cognito Issuer URL (vd: https://cognito-idp.us-east-1.amazonaws.com/<User-Pool-ID>)",
+    )
+    parser.add_argument(
+        "--cognito-audience",
+        default=None,
+        help="Cognito App Client ID dung cho JWT Authorizer",
+    )
+    parser.add_argument(
+        "--authorizer-name",
+        default="cognito-jwt-authorizer",
+        help="Ten JWT Authorizer tren HTTP API (mac dinh: cognito-jwt-authorizer)",
+    )
     args = parser.parse_args()
+
+    if bool(args.cognito_issuer) != bool(args.cognito_audience):
+        parser.error("Can truyen dong thoi ca --cognito-issuer va --cognito-audience.")
 
     sts = boto3.client("sts", region_name=args.region)
     iam = boto3.client("iam", region_name=args.region)
@@ -288,10 +369,13 @@ def main() -> None:
         },
     )
 
-    api_action, api_id, api_endpoint = ensure_http_api(
+    api_action, api_id, api_endpoint, auth_action, authorizer_id = ensure_http_api(
         apigwv2,
         api_name=args.api_name,
         admin_lambda_arn=admin_arn,
+        authorizer_name=args.authorizer_name,
+        cognito_issuer=args.cognito_issuer,
+        cognito_audience=args.cognito_audience,
     )
     ensure_report_bucket_cors(s3, args.bucket, api_endpoint)
     perm_action = ensure_api_invoke_permission(
@@ -314,6 +398,7 @@ def main() -> None:
     print(f"Monthly Lambda    : {monthly_action} -> {monthly_arn}")
     print(f"Admin Lambda      : {admin_action} -> {admin_arn}")
     print(f"API Gateway       : {api_action} ({api_id})")
+    print(f"JWT Authorizer    : {auth_action}" + (f" ({authorizer_id})" if authorizer_id else ""))
     print(f"Invoke Permission : {perm_action}")
     print(f"Invoke URL        : {api_endpoint}")
     print(f"Admin Page        : {api_endpoint}/admin")

@@ -218,3 +218,51 @@ Sau khi chạy xong và thấy `Status : PASS`, script sẽ in ra **Invoke URL**
 
 # Minh chứng của thành viên 2:
 [Minh chứng đã tạo Lambda Function admin-api và triên khai thành công bằng script lambda/setup_admin_api_monthly_report.py](evidence.pdf)
+
+
+## Bảo vệ API bằng Amazon Cognito và JWT Authorizer (W3-04)
+
+1. **Tạo Cognito User Pool & App Client (trên AWS Console tại `us-east-1`):**
+   - Tạo **User Pool** (cho phép đăng nhập bằng `Email`), bật **Managed login / Hosted UI domain** (`https://<domain-prefix>.auth.us-east-1.amazoncognito.com`).
+   - Tạo **App Client** loại **Single-page application (SPA)** / Public client (**không tạo Client secret**).
+   - Trong mục **Login pages** của App Client:
+     - **Allowed callback URLs:** `<Invoke URL>/admin`
+     - **Allowed sign-out URLs:** `<Invoke URL>/admin`
+     - **Identity providers:** `Cognito user pool`
+     - **OAuth 2.0 grant types:** `Authorization code grant` (dùng cùng PKCE trên trình duyệt)
+     - **OpenID Connect scopes:** `OpenID`, `Email`, `Phone`
+   - Tạo user quản trị trong User Pool (không lưu mật khẩu vào repository).
+
+2. **Cập nhật thông số Cognito trong `admin/index.html`:**
+   - Mở `admin/index.html` và kiểm tra các hằng số `COGNITO_DOMAIN`, `USER_POOL_ID`, `client_id`, `redirect_uri`, `LOGOUT_URI` khớp với User Pool và `<Invoke URL>/admin` của phiên Lab hiện tại.
+
+3. **Triển khai lại kèm JWT Authorizer & CORS `Authorization`:**
+
+```powershell
+.\.venv\Scripts\python.exe lambda/setup_admin_api_monthly_report.py `
+  --bucket <ten-bucket-s3> `
+  --region us-east-1 `
+  --cognito-issuer "https://cognito-idp.us-east-1.amazonaws.com/<User-Pool-ID>" `
+  --cognito-audience "<App-Client-ID>"
+```
+
+- Script sẽ tự động tạo/cập nhật **JWT Authorizer** (`IdentitySource = $request.header.Authorization`), bật header `Authorization` trong CORS, gắn Authorizer cho **`GET /attendance`** và **`POST /reports/monthly`**, đồng thời giữ **`GET /admin`** công khai để trình duyệt tải giao diện và nút **Đăng nhập**.
+- Khi chạy lại script ở các lần sau mà không truyền `--cognito-issuer` / `--cognito-audience`, script sẽ **giữ nguyên** JWT Authorizer và cấu hình bảo vệ route đang có trên API Gateway.
+
+4. **Kiểm thử sau khi bật bảo vệ:**
+
+```powershell
+$apiBase = "<Invoke URL>"
+# 1. Trang /admin mở công khai (200)
+Invoke-WebRequest "$apiBase/admin"
+# 2. Gọi API chưa có token bị chặn (401 Unauthorized)
+Invoke-RestMethod "$apiBase/attendance?month=2026-12"
+# 3. Gọi API kèm JWT token lấy sau khi đăng nhập Cognito trên /admin (200)
+$headers = @{ Authorization = "Bearer <ID_OR_ACCESS_TOKEN>" }
+Invoke-RestMethod "$apiBase/attendance?month=2026-12" -Headers $headers
+Invoke-RestMethod "$apiBase/reports/monthly" -Method Post -Headers $headers -ContentType "application/json" -Body '{"month":"2026-12"}'
+```
+
+Kiểm tra trang `/admin` mở qua HTTPS, đăng nhập Cognito thành công, số bản ghi API khớp `AttendanceRecords` cùng tháng, phản hồi xuất báo cáo có `recordCount` khớp và tải được CSV từ URL trả về. Mỗi lần xuất sẽ ghi đè đối tượng `reports/YYYY-MM/attendance.csv` của tháng đó. URL tải có hiệu lực 300 giây.
+
+Đặc tả route, phản hồi và mã lỗi nằm trong [tài liệu API](../docs/api.md). Minh chứng kiểm thử của TV1, TV2 nằm trong [evidence/week-3](../docs/evidence/week-3/). Minh chứng của triển khai TV2 nằm trong [evidence.pdf](evidence.pdf)
