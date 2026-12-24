@@ -61,6 +61,7 @@ Rule `attendance_scans_to_lambda` ở trạng thái Active, đọc topic `attend
 ### Môi trường và phạm vi
 
 - Thực hiện ngày **24/12/2026**, khoảng **08:43–08:50 UTC+7**, sau khi người dùng triển khai bản đã merge của PR #59.
+- Bộ ảnh minh chứng được chụp lại ngày **24/12/2026**, hoàn tất lúc **09:09 UTC+7**, sau khi đưa con trỏ ra ngoài vùng chụp. Các trạng thái tìm kiếm/lọc, tháng rỗng và truy vấn DynamoDB được thực hiện lại; báo cáo tháng được tạo lại để chụp preview và nội dung preview vẫn khớp file CSV đã lưu.
 - Nhánh lưu kết quả: `test/w3-tv1-dashboard-csv`; commit nguồn tham chiếu: `539c3c2805dfbea16c4e2b6824b8aaf5df7fff8a`.
 - Dashboard thực tế: <https://audc29xgqb.execute-api.us-east-1.amazonaws.com/admin>, trình duyệt Brave, AWS Region `us-east-1`.
 - Nguồn đối chiếu: bảng DynamoDB `AttendanceRecords`, query `monthKey` với `ConsistentRead=True`, đọc đủ các trang; CSV tại `s3://rfid-qr-attendance-reports/reports/2026-12/attendance.csv`.
