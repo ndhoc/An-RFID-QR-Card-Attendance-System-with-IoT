@@ -97,8 +97,64 @@ SHA-256 của file CSV đã đối chiếu: `74b9a8a2a5be4e4595a2227b27554d7121c
 
 Kiểm tra SDK xác nhận bucket có rule `attendance-dashboard-csv-preview`, cho phép `GET` từ origin `https://audc29xgqb.execute-api.us-east-1.amazonaws.com`. Preview thực tế đã đọc CSV thành công trong trình duyệt.
 
-Lượt tự động bấm tải không nhận được sự kiện download trong thời hạn chờ; lần dùng công cụ tải liên kết báo bị hủy. Sau đó người dùng chỉ định file `attendance(5).csv`; file này được tìm thấy và đối chiếu trực tiếp với S3, preview và DynamoDB. Vì vậy ca W3-18-14 xác nhận file tải thực tế có hỗ trợ người dùng, không khẳng định luồng download đã được tự động hóa hoàn toàn hoặc xác định nguyên nhân hủy.
-
 Bộ dữ liệu có sẵn gồm 5 bản ghi mẫu cũ không có `shift`/`credentialType`; phần thứ ba của `recordKey` là giờ như `08:05`. Dashboard và CSV đang hiển thị giá trị dự phòng đó ở cột ca; CSV giữ trạng thái `Present`/`Late`/`Absent`, còn bộ lọc gom nhóm theo nhãn giao diện. Đây là đặc điểm dữ liệu đã ghi nhận, không được chỉnh sửa để làm đẹp kết quả kiểm thử.
 
 **Kết luận:** 15 ca đạt, trong đó ca tải CSV dùng file thực tế do người dùng chỉ định. Ba đầu việc TV1 của Issue #18 đã có kết quả và minh chứng trong repo. Chức năng đăng nhập #19 nằm ngoài phạm vi lượt này.
+
+## 5. Kiểm thử TV1 xác thực Cognito và bảo vệ API (W3-04, Issue #19)
+
+### Môi trường kiểm thử
+
+- Thực hiện ngày **24/12/2026** trên AWS Academy Learner Lab của TV1, tài khoản `511321204334`, region `us-east-1`.
+- Dashboard: <https://audc29xgqb.execute-api.us-east-1.amazonaws.com/admin>; HTTP API ID `audc29xgqb`.
+- Cognito User Pool `us-east-1_TwVO3CUx4`, public App Client `rfid-qr-admin`, Client ID `5k0mje3vkdltho3ria0h6nf941`. Đăng nhập qua managed login, Authorization Code + PKCE.
+- Hai scope: `attendance-api/attendance.read` cho `GET /attendance`, `attendance-api/reports.write` cho `POST /reports/monthly`.
+- Kỳ dữ liệu dùng kiểm thử: `2026-12`; bucket báo cáo `rfid-qr-attendance-reports`.
+- TV1 thực hiện thao tác trên trình duyệt và Postman, xác nhận kết quả và lưu ảnh trong `docs/evidence/week-3/`.
+
+### Kiểm thử giao diện
+
+| Mã ca | Thao tác | Kết quả thực tế | Đánh giá | Minh chứng |
+| --- | --- | --- | --- | --- |
+| W3-19-01 | Truy cập `/admin` khi chưa đăng nhập. | Hiện “Bạn cần đăng nhập để xem” và nút Đăng nhập; ẩn bảng dữ liệu, thống kê và các nút xem điểm danh/xuất CSV. | PASS | [Yêu cầu đăng nhập](./evidence/week-3/tv1-w3-04-login-required.png) |
+| W3-19-02 | Đăng nhập bằng mật khẩu sai trên Cognito. | Cognito báo “Invalid input: Incorrect username or password.”; không vào dashboard. | PASS | [Đăng nhập sai](./evidence/week-3/tv1-w3-04-login-failed.png) |
+| W3-19-03 | Đăng nhập đúng bằng tài khoản quản trị. | Quay lại `/admin`, dashboard tự tải danh sách tháng `2026-12`, không cần bấm Xem điểm danh; hiển thị 13 bản ghi, KPI đúng giờ/có mặt = 7, đi muộn = 5, khác = 1. | PASS | [Dashboard sau đăng nhập](./evidence/week-3/tv1-w3-04-login-success-dashboard.png) |
+| W3-19-04 | Xuất CSV và mở xem trước khi đã đăng nhập. | Báo cáo tháng được tạo; modal xem trước tải được nội dung CSV, hiển thị các cột và dữ liệu chấm công. | PASS | [Xem trước CSV](./evidence/week-3/tv1-w3-04-authenticated-csv-preview.png) |
+| W3-19-05 | Bấm Đăng xuất từ dashboard. | Trở về màn hình “Bạn cần đăng nhập để xem”; không còn hiển thị bảng, thống kê hoặc thông tin tài khoản đang đăng nhập. | PASS | [Sau đăng xuất](./evidence/week-3/tv1-w3-04-logout.png) |
+
+### Kiểm thử trực tiếp hai API bằng Postman
+
+Request tra cứu: `GET /attendance?month=2026-12`. Request báo cáo: `POST /reports/monthly`, header `Content-Type: application/json`, body `{"month":"2026-12"}`. Cả hai dùng API base `https://audc29xgqb.execute-api.us-east-1.amazonaws.com`.
+
+TV1 lấy access token qua OAuth 2.0 Authorization Code (With PKCE), SHA-256, public client không có client secret. Token đủ scope được cấp với `openid email attendance-api/attendance.read attendance-api/reports.write`. Token thiếu scope được cấp mới với `openid email`. Ca token sai dùng chuỗi thử nghiệm `invalid-token`; ca token hết hạn dùng access token cũ theo quy trình kiểm thử TV1 đã xác nhận, gửi cố định bằng Bearer Token.
+
+| Mã ca | API | Trường hợp | Kết quả thực tế | Đánh giá | Minh chứng |
+| --- | --- | --- | --- | --- | --- |
+| W3-19-06 | GET /attendance | Không gửi token. | `401 Unauthorized`. | PASS | [GET thiếu token](./evidence/week-3/tv1-w3-04-attendance-no-token-401.png) |
+| W3-19-07 | POST /reports/monthly | Không gửi token. | `401 Unauthorized`. | PASS | [POST thiếu token](./evidence/week-3/tv1-w3-04-monthly-report-no-token-401.png) |
+| W3-19-08 | GET /attendance | Access token hợp lệ, đủ scope. | `200 OK`, `ok: true`, `month: 2026-12`, `count: 13`, có mảng `items`. | PASS | [GET token hợp lệ](./evidence/week-3/tv1-w3-04-attendance-valid-token-200.png) |
+| W3-19-09 | POST /reports/monthly | Access token hợp lệ, đủ scope. | `200 OK`, `ok: true`, trả thông tin CSV tháng `2026-12` và URL tải có chữ ký. | PASS | [POST token hợp lệ](./evidence/week-3/tv1-w3-04-monthly-report-valid-token-200.png) |
+| W3-19-10 | GET /attendance | Token sai. | `401 Unauthorized`. | PASS | [GET token sai](./evidence/week-3/tv1-w3-04-attendance-invalid-token-401.png) |
+| W3-19-11 | POST /reports/monthly | Token sai. | `401 Unauthorized`. | PASS | [POST token sai](./evidence/week-3/tv1-w3-04-monthly-report-invalid-token-401.png) |
+| W3-19-12 | GET /attendance | Access token hợp lệ nhưng thiếu scope API. | `403 Forbidden`. | PASS | [GET thiếu scope](./evidence/week-3/tv1-w3-04-attendance-missing-scope-403.png) |
+| W3-19-13 | POST /reports/monthly | Access token hợp lệ nhưng thiếu scope API. | `403 Forbidden`. | PASS | [POST thiếu scope](./evidence/week-3/tv1-w3-04-monthly-report-missing-scope-403.png) |
+| W3-19-14 | GET /attendance | Access token cũ đã hết hạn. | `401 Unauthorized`. | PASS | [GET token hết hạn](./evidence/week-3/tv1-w3-04-attendance-expired-token-401.png) |
+| W3-19-15 | POST /reports/monthly | Access token cũ đã hết hạn. | `401 Unauthorized`. | PASS | [POST token hết hạn](./evidence/week-3/tv1-w3-04-monthly-report-expired-token-401.png) |
+
+Cấu hình phục vụ Postman được lưu tại [callback URLs](./evidence/week-3/tv1-w3-04-postman-callback-config.png) và [OAuth 2.0 + PKCE](./evidence/week-3/tv1-w3-04-postman-oauth-pkce-config.png).
+
+### Triển khai lại dùng JWT authorizer hiện có
+
+TV1 chạy lại lệnh dưới đây, không truyền `--cognito-issuer` hoặc `--cognito-audience`:
+
+```powershell
+python lambda/setup_admin_api_monthly_report.py `
+  --bucket rfid-qr-attendance-reports `
+  --region us-east-1
+```
+
+| Mã ca | Thao tác kiểm tra | Kết quả thực tế | Đánh giá | Minh chứng |
+| --- | --- | --- | --- | --- |
+| W3-19-16 | Kiểm tra đầu ra script sau khi triển khai lại. | Lúc **20:11:01 UTC+7 ngày 24/12/2026**, script báo `Preserved existing JWT authorizer (cognito-jwt-authorizer) (63q3sy)`, in đúng scope của cả hai route và kết thúc `Status: PASS`. | PASS | [Đầu ra triển khai lại](./evidence/week-3/tv1-w3-04-redeploy-preserves-auth.png) |
+
+Hướng dẫn cấu hình và tái hiện các ca thử: [Cognito TV1](./cognito-tv1-setup.md). Đặc tả request, scope và mã phản hồi: [API quản trị](./api.md).

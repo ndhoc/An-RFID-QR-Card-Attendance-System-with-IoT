@@ -5,6 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Quản trị điểm danh RFID/QR</title>
+  <style>[hidden] { display: none !important; }</style>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
@@ -60,6 +61,7 @@
 
       <!-- M3 Controls: Outlined Field + Filled Pill Buttons -->
       <div class="flex flex-wrap items-center gap-2 lg:flex-nowrap">
+        <div id="dashboardControls" hidden class="flex flex-wrap items-center gap-2 lg:flex-nowrap">
         <div class="flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 backdrop-blur-sm focus-within:border-m3-teal focus-within:bg-white/15">
           <label for="month" class="whitespace-nowrap text-[11px] font-medium uppercase tracking-wider text-m3-cream/80">Tháng</label>
           <input
@@ -95,6 +97,7 @@
         </button>
 
         <span class="hidden h-6 w-px bg-white/15 lg:block" aria-hidden="true"></span>
+        </div>
 
         <!-- Cognito Auth Controls -->
         <button
@@ -132,6 +135,20 @@
   <main class="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
     <!-- Alert / Status Banner -->
     <div id="alertBox" class="hidden rounded-2xl border px-4 py-3 text-sm font-medium shadow-m3"></div>
+
+    <section id="loginNotice" aria-labelledby="loginNoticeTitle" class="mx-auto mt-12 max-w-lg rounded-[28px] border border-m3-outline bg-m3-surface px-6 py-12 text-center shadow-m3 sm:px-10">
+      <div class="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-m3-tealSoft text-m3-tealDark" aria-hidden="true">
+        <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+          <rect x="5" y="10" width="14" height="11" rx="2" />
+          <path stroke-linecap="round" d="M8 10V7a4 4 0 018 0v3m-4 5v2" />
+        </svg>
+      </div>
+      <h2 id="loginNoticeTitle" class="text-xl font-bold">Bạn cần đăng nhập để xem</h2>
+      <p class="mt-3 text-sm leading-6 text-m3-slateMuted">Đăng nhập bằng tài khoản quản trị để xem điểm danh và xuất báo cáo.</p>
+      <button id="loginNoticeButton" type="button" class="mt-6 inline-flex items-center justify-center rounded-full bg-m3-teal px-6 py-2.5 text-sm font-medium text-m3-slate shadow-sm transition hover:bg-m3-tealDark hover:text-white disabled:opacity-60">Đăng nhập</button>
+    </section>
+
+    <div id="dashboardContent" hidden class="space-y-6">
 
     <!-- M3 Tonal Report Card -->
     <section id="reportCard" class="hidden rounded-[24px] border border-m3-teal/40 bg-m3-tealSoft/90 p-5 shadow-m3">
@@ -314,6 +331,7 @@
         <div><strong>Refresh token:</strong> <pre id="refresh-token" class="mt-1 max-h-24 overflow-auto rounded-xl bg-m3-slate p-2.5 text-m3-cream"></pre></div>
       </div>
     </details>
+    </div>
 
   </main>
 
@@ -346,6 +364,32 @@
     let filteredItems = [];
     let countdownTimer = null;
     let csvPreviewUrl = null;
+
+    function clearDashboard() {
+      allItems = [];
+      filteredItems = [];
+      csvPreviewUrl = null;
+      clearInterval(countdownTimer);
+      countdownTimer = null;
+      renderTable([]);
+      for (const id of ["kpiTotal", "kpiOnTime", "kpiLate", "kpiOther", "reportCount"]) {
+        document.getElementById(id).textContent = "0";
+      }
+      document.getElementById("kpiMonthLabel").textContent = "Chưa tải dữ liệu";
+      document.getElementById("reportCard").classList.add("hidden");
+      document.getElementById("reportDownloadLink").removeAttribute("href");
+      document.getElementById("reportCountdown").textContent = "";
+      document.getElementById("searchInput").value = "";
+      document.getElementById("statusFilter").value = "ALL";
+      document.getElementById("typeFilter").value = "ALL";
+      for (const id of ["email", "access-token", "id-token", "refresh-token", "headerUserEmail", "csvPreviewCount"]) {
+        document.getElementById(id).textContent = "";
+      }
+      document.getElementById("csvPreviewHeader").innerHTML = "";
+      document.getElementById("csvPreviewBody").innerHTML = "";
+      closeCSVPreview();
+      hideAlert();
+    }
 
     function escapeHtml(value) {
       return String(value ?? "")
@@ -381,14 +425,18 @@
 
     async function callAPI(path, method = "GET", body = null) {
       const headers = { "Content-Type": "application/json" };
-      const token = window.__cognitoUser?.access_token || window.__cognitoUser?.id_token;
-      if (token) {
-        headers["Authorization"] = `Bearer ${token}`;
+      const token = window.__cognitoUser?.access_token;
+      if (!token || window.__cognitoUser.expired) {
+        throw new Error("Bạn cần đăng nhập để xem.");
       }
+      headers["Authorization"] = `Bearer ${token}`;
       const opts = { method, headers };
       if (body) opts.body = JSON.stringify(body);
       const res = await fetch(path, opts);
       const text = await res.text();
+      if (window.__cognitoUser?.access_token !== token || window.__cognitoUser?.expired) {
+        throw new Error("Phiên đăng nhập đã kết thúc.");
+      }
       return { status: res.status, data: text };
     }
 
@@ -555,10 +603,13 @@
     }
 
     async function fetchCSVPreview(url) {
+      const user = window.__cognitoUser;
+      if (!user || user.expired) return;
       try {
         const res = await fetch(url);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const text = await res.text();
+        if (window.__cognitoUser !== user || user.expired) return;
         const rows = parseCSV(text);
         if (!rows.length) {
           document.getElementById("csvPreviewEmpty").classList.remove("hidden");
@@ -570,6 +621,7 @@
         renderCSVTable(header, data);
         document.getElementById("csvPreviewCount").textContent = `${data.length} dòng`;
       } catch (err) {
+        if (window.__cognitoUser !== user || user.expired) return;
         const emptyEl = document.getElementById("csvPreviewEmpty");
         emptyEl.classList.remove("hidden");
         emptyEl.textContent = `Không tải được file CSV: ${err.message}`;
@@ -749,23 +801,20 @@
       }
     }
 
-    window.addEventListener("DOMContentLoaded", () => {
-      viewAttendance();
-    });
   </script>
 
   <!-- Amazon Cognito OIDC Authentication -->
   <script type="module">
-    const COGNITO_DOMAIN = "https://us-east-1nptfzsciu.auth.us-east-1.amazoncognito.com";
-    const USER_POOL_ID = "us-east-1_nPTfzsciU";
-    const LOGOUT_URI = "https://csyskj0f8g.execute-api.us-east-1.amazonaws.com/admin";
+    const COGNITO_DOMAIN = "https://us-east-1twvo3cux4.auth.us-east-1.amazoncognito.com";
+    const USER_POOL_ID = "us-east-1_TwVO3CUx4";
+    const LOGOUT_URI = "https://audc29xgqb.execute-api.us-east-1.amazonaws.com/admin";
 
     const cognitoAuthConfig = {
       authority: `https://cognito-idp.us-east-1.amazonaws.com/${USER_POOL_ID}`,
-      client_id: "6jmieldrbocq9krffp8g0pusc5",
-      redirect_uri: "https://csyskj0f8g.execute-api.us-east-1.amazonaws.com/admin",
+      client_id: "5k0mje3vkdltho3ria0h6nf941",
+      redirect_uri: "https://audc29xgqb.execute-api.us-east-1.amazonaws.com/admin",
       response_type: "code",
-      scope: "phone openid email",
+      scope: "openid email attendance-api/attendance.read attendance-api/reports.write",
       metadata: {
         issuer: `https://cognito-idp.us-east-1.amazonaws.com/${USER_POOL_ID}`,
         authorization_endpoint: `${COGNITO_DOMAIN}/oauth2/authorize`,
@@ -794,6 +843,7 @@
     }
 
     async function signOutRedirect() {
+      renderAuthState(null);
       if (userManager) {
         await userManager.removeUser();
       }
@@ -805,8 +855,12 @@
       const userControls = document.getElementById("userControls");
       const headerEmail = document.getElementById("headerUserEmail");
       const authDebug = document.getElementById("authDebugSection");
+      const authenticated = Boolean(user && !user.expired && user.access_token);
+      document.getElementById("loginNotice").hidden = authenticated;
+      document.getElementById("dashboardControls").hidden = !authenticated;
+      document.getElementById("dashboardContent").hidden = !authenticated;
 
-      if (user && !user.expired) {
+      if (authenticated) {
         window.__cognitoUser = user;
         const email = user.profile?.email || user.profile?.["cognito:username"] || "Đã đăng nhập";
         headerEmail.textContent = email;
@@ -819,14 +873,21 @@
         document.getElementById("access-token").textContent = user.access_token || "";
         document.getElementById("id-token").textContent = user.id_token || "";
         document.getElementById("refresh-token").textContent = user.refresh_token || "";
+        // Fetch only after the OIDC callback/session has supplied the access token.
+        viewAttendance();
       } else {
         window.__cognitoUser = null;
+        clearDashboard();
         signInBtn.classList.remove("hidden");
         userControls.classList.add("hidden");
         userControls.classList.remove("flex");
         authDebug.classList.add("hidden");
       }
     }
+
+    document.getElementById("loginNoticeButton").addEventListener("click", () => {
+      document.getElementById("signIn").click();
+    });
 
     document.getElementById("signIn").addEventListener("click", async () => {
       const btn = document.getElementById("signIn");
@@ -859,6 +920,8 @@
       try {
         const { UserManager } = await loadOidcModule();
         userManager = new UserManager({ ...cognitoAuthConfig });
+        userManager.events.addUserUnloaded(() => renderAuthState(null));
+        userManager.events.addAccessTokenExpired(() => renderAuthState(null));
 
         const params = new URLSearchParams(window.location.search);
         if (params.has("code") && params.has("state")) {
