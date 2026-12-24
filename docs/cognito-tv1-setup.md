@@ -2,6 +2,8 @@
 
 Mục tiêu: dùng managed login với Authorization Code + PKCE, gửi access token tới HTTP API, kiểm thử 401/403 và xác nhận triển khai lại vẫn giữ bảo vệ. Không cần CloudFront cho cách phục vụ `/admin` qua API Gateway hiện tại.
 
+Đây là phần Cognito của [hướng dẫn triển khai toàn hệ thống](../infra/README.md). Với Lab mới, chuẩn bị S3, DynamoDB, SNS và Lambda theo hướng dẫn đó trước khi triển khai API quản trị.
+
 ## 1. Chuẩn bị Lab và địa chỉ callback
 
 1. Start Lab, chờ trạng thái sẵn sàng, mở AWS Console. Chọn **N. Virginia (`us-east-1`)**.
@@ -23,19 +25,19 @@ Mục tiêu: dùng managed login với Authorization Code + PKCE, gửi access t
 Tên nhóm menu có thể thay đổi theo phiên bản Console; tìm đúng trường cấu hình bên dưới.
 
 1. Tìm **Amazon Cognito → User pools → Create user pool/Create application**.
-2. Chọn application type **Single-page application (SPA)**; tên `rfid-qr-admin-tv1`.
+2. Chọn application type **Single-page application (SPA)**; tên `rfid-qr-admin`.
 3. Chọn đăng nhập bằng **Email**, dùng mật khẩu; required attribute chỉ cần email.
 4. Tắt **Self-registration / Self-service sign-up**. Nếu wizard chưa hiển thị, tắt ngay sau khi tạo tại mục Sign-up. Chỉ quản trị viên tạo tài khoản.
 5. Với Lab này, không yêu cầu MFA; chưa cần cấu hình SMS.
 6. Nếu được hỏi Return URL, nhập `ADMIN_URL` của bước 1.
-7. Tạo pool; đặt tên dễ nhận biết, ví dụ `rfid-qr-admin-pool-tv1`. Ghi lại **User pool ID**, dạng `us-east-1_XXXXXXXXX`.
+7. Tạo pool; có thể giữ tên AWS tự tạo hoặc đặt tên dễ nhận biết như `rfid-qr-admin-pool`. Ghi lại **User pool ID**, dạng `us-east-1_XXXXXXXXX`.
 
 Nếu Lab trả AccessDenied khi tạo Cognito, lưu nguyên tên action và thông báo lỗi để xác định giới hạn quyền Lab; chưa thể nghiệm thu luồng Cognito chỉ bằng kiểm thử offline.
 
 ## 3. Cấu hình domain và resource server
 
 1. Trong pool, vào **Branding → Domain** hoặc **Domain**.
-2. Tạo **Cognito domain** với prefix riêng, ví dụ `rfid-qr-tv1-<chuoi-rieng>`.
+2. Tạo **Cognito domain** với prefix riêng, ví dụ `rfid-qr-admin-<chuoi-rieng>`. Nếu wizard đã tạo domain mặc định thì dùng lại.
 3. Sao chép domain thực tế Console hiển thị, dạng `https://<domain>.auth.us-east-1.amazoncognito.com`.
 4. Chọn managed login; nếu Console yêu cầu branding cho App Client, tạo/gắn bộ branding mặc định.
 5. Tìm **Resource servers** trong Applications/App integration, chọn Create resource server:
@@ -60,14 +62,14 @@ Nếu Lab trả AccessDenied khi tạo Cognito, lưu nguyên tên action và th�
 | OpenID Connect scopes | `openid`, `email` |
 | Custom scopes | `attendance-api/attendance.read`, `attendance-api/reports.write` |
 
-4. Để dùng Postman, thêm callback khớp chính xác URL trong hộp OAuth của Postman. Có thể chọn `https://oauth.pstmn.io/v1/browser-callback` với Authorize using browser. Không thay callback dashboard bằng callback Postman; giữ cả hai.
+4. Để dùng Postman, thêm callback khớp chính xác URL trong hộp OAuth của Postman. Bản desktop TV1 đang dùng tự điền `https://oauth.pstmn.io/v1/callback` khi bật Authorize using browser; một số giao diện dùng `https://oauth.pstmn.io/v1/browser-callback`. Đăng ký đúng URL helper hiển thị; có thể giữ cả hai trong Lab kiểm thử. Không thay callback dashboard bằng callback Postman.
 5. Lưu cấu hình. Không bật tự đăng ký trở lại. Custom scope không tự phân quyền theo Cognito group; Lab này chỉ tạo tài khoản quản trị được phép dùng ứng dụng.
 6. Vào **Users → Create user**, nhập email bạn kiểm soát, đặt mật khẩu tạm theo chính sách pool. Xác minh email phù hợp với tùy chọn Console.
 7. Lần đăng nhập đầu sẽ có thể yêu cầu đổi mật khẩu tạm. Không chụp hoặc commit mật khẩu.
 
 ## 5. Cập nhật frontend và triển khai
 
-Trong `admin/index.html`, thay cấu hình TV2 bằng thông tin TV1:
+Trong `admin/index.html`, thay cấu hình có sẵn bằng thông tin của Lab đang triển khai:
 
 ```javascript
 const COGNITO_DOMAIN = "https://<domain-Cognito-TV1>";
@@ -84,11 +86,18 @@ scope: "openid email attendance-api/attendance.read attendance-api/reports.write
 
 Frontend đã được sửa để chỉ dùng `access_token` trong header API. Không đổi lại thành ID token. Callback và sign-out URL phải khớp chính xác với App Client.
 
-Cập nhật AWS credentials của phiên Lab trên máy, kiểm tra đúng tài khoản bằng `aws sts get-caller-identity`, rồi chạy từ thư mục gốc repo:
+Cập nhật AWS credentials của phiên Lab trên máy. Nếu lưu trong `.aws/credentials` của project, kiểm tra đúng tài khoản mà không cần AWS CLI:
+
+```powershell
+$env:AWS_SHARED_CREDENTIALS_FILE = Join-Path $PWD '.aws\credentials'
+python -c "import boto3; print(boto3.client('sts',region_name='us-east-1').get_caller_identity()['Account'])"
+```
+
+Sau đó chạy từ thư mục gốc repo:
 
 ```powershell
 .\.venv\Scripts\python.exe lambda/setup_admin_api_monthly_report.py `
-  --bucket <bucket-TV1> `
+  --bucket '<bucket-TV1>' `
   --region us-east-1 `
   --cognito-issuer "https://cognito-idp.us-east-1.amazonaws.com/<User-Pool-ID-TV1>" `
   --cognito-audience "<App-Client-ID-TV1>"
@@ -167,7 +176,7 @@ Chạy lại không truyền hai tham số Cognito:
 
 ```powershell
 .\.venv\Scripts\python.exe lambda/setup_admin_api_monthly_report.py `
-  --bucket <bucket-TV1> --region us-east-1
+  --bucket '<bucket-TV1>' --region us-east-1
 ```
 
 Xác nhận authorizer giữ đúng issuer/audience, hai route giữ đúng scope, `/admin` vẫn công khai. Kiểm thử lại token hợp lệ, thiếu token và thiếu scope. Script sửa cả scope thiếu/sai/thừa; nếu thêm scope khác thủ công vào route, lần deploy sau sẽ đưa về đúng một scope trong bảng.

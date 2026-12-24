@@ -63,9 +63,13 @@ Bucket `w1-attendance-test` và `w1-attendance-reports-1210` ở mục Tuần 1 
 | [`infra/`](infra/) | Script thiết lập hạ tầng AWS ([`setup_s3.py`](infra/setup_s3.py), [`README.md`](infra/README.md)). |
 | [`docs/`](docs/) | Tài liệu kỹ thuật, worklog và minh chứng thử nghiệm. |
 
-## Phần triển khai tiếp theo
+<a id="phần-triển-khai-tiếp-theo"></a>
 
-Trang quản trị `admin/index.html`, Lambda `lambda/admin_api.py` và API Gateway hiện chưa có mã triển khai. Tích hợp thông báo SNS cho báo cáo tháng và luồng tải báo cáo từ trang quản trị cũng chưa được triển khai trong mã nguồn hiện tại.
+## Triển khai lại hệ thống trên Learner Lab
+
+Làm theo [infra/README.md](infra/README.md) theo thứ tự: credentials → S3/DynamoDB → SNS → Lambda chấm công → IoT Core → API Gateway/Cognito → admin và CSV. Hướng dẫn có cách triển khai Lab mới, cập nhật code trên Lab hiện có, cấu hình public App Client/PKCE, JWT authorizer và hai scope API.
+
+Hiện đã có dashboard đăng nhập Cognito, tra cứu chấm công, xuất/xem trước/tải CSV qua S3 presigned URL, SNS email cho lượt đi muộn và log xử lý trên CloudWatch. Kết quả TV1 của issue #19/#20 được ghi trong [docs/test-results.md](docs/test-results.md). Luồng hiện tại chưa gửi SNS khi báo cáo tháng sẵn sàng và chưa có xử lý ngày lễ.
 
 ## Tài liệu tham khảo nhanh
 
