@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản trị điểm danh RFID/QR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            m3: {
+              cream: "#EFE8DD",
+              surface: "#FAF7F2",
+              surfaceHigh: "#F3ECE1",
+              teal: "#76ABAE",
+              tealDark: "#588F92",
+              tealSoft: "#DCEBEC",
+              slate: "#303841",
+              slateMuted: "#525E6B",
+              orange: "#FF5722",
+              orangeDark: "#E64A19",
+              orangeSoft: "#FFE4DB",
+              outline: "#DED5C7",
+            },
+          },
+          fontFamily: {
+            sans: ["Roboto", "system-ui", "-apple-system", "sans-serif"],
+          },
+          boxShadow: {
+            m3: "0 1px 3px rgba(48, 56, 65, 0.08), 0 6px 16px rgba(48, 56, 65, 0.05)",
+            m3Hover: "0 4px 10px rgba(48, 56, 65, 0.12), 0 10px 24px rgba(48, 56, 65, 0.08)",
+          },
+        },
+      },
+    };
+  </script>
+</head>
+
+<body class="min-h-screen bg-m3-cream font-sans text-m3-slate antialiased">
+  <!-- Material Design 3 Top App Bar -->
+  <header class="sticky top-0 z-30 border-b border-m3-slate/10 bg-m3-slate text-m3-cream shadow-sm">
+    <div class="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+      <div class="flex items-center gap-3.5">
+        <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-m3-teal text-m3-slate shadow-sm">
+          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight text-white sm:text-xl">Quản trị điểm danh RFID / QR</h1>
+          <p class="text-xs text-m3-cream/75 sm:text-sm">Hệ thống chấm công IoT · AWS Serverless Dashboard</p>
+        </div>
+      </div>
+
+      <!-- M3 Controls: Outlined Field + Filled Pill Buttons -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 backdrop-blur-sm focus-within:border-m3-teal focus-within:bg-white/15">
+          <label for="month" class="text-xs font-medium uppercase tracking-wider text-m3-cream/80">Tháng</label>
+          <input
+            type="month"
+            id="month"
+            value="2026-12"
+            class="border-none bg-transparent text-sm font-medium text-white [color-scheme:dark] focus:outline-none"
+          />
+        </div>
+
+        <button
+          id="btnView"
+          type="button"
+          onclick="viewAttendance()"
+          class="inline-flex items-center gap-2 rounded-full bg-m3-teal px-5 py-2 text-sm font-medium text-m3-slate shadow-sm transition hover:bg-m3-tealDark hover:text-white active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
+          </svg>
+          <span>Xem điểm danh</span>
+        </button>
+
+        <button
+          id="btnReport"
+          type="button"
+          onclick="generateReport()"
+          class="inline-flex items-center gap-2 rounded-full bg-m3-orange px-5 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-m3-orangeDark active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <span>Xuất báo cáo CSV</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+    <!-- Alert / Status Banner -->
+    <div id="alertBox" class="hidden rounded-2xl border px-4 py-3 text-sm font-medium shadow-m3"></div>
+
+    <!-- M3 Tonal Report Card -->
+    <section id="reportCard" class="hidden rounded-[24px] border border-m3-teal/40 bg-m3-tealSoft/90 p-5 shadow-m3">
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="inline-flex h-2.5 w-2.5 rounded-full bg-m3-tealDark"></span>
+            <h2 class="text-sm font-bold text-m3-slate">Báo cáo CSV tháng đã sẵn sàng</h2>
+            <span id="reportCountdown" class="rounded-full bg-white px-3 py-0.5 text-xs font-medium text-m3-slate shadow-sm"></span>
+          </div>
+          <p class="text-xs text-m3-slateMuted">
+            Số bản ghi: <strong id="reportCount" class="text-m3-slate">0</strong>
+          </p>
+        </div>
+
+        <a
+          id="reportDownloadLink"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-m3-orange px-5 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-m3-orangeDark"
+        >
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>Tải file CSV</span>
+        </a>
+
+        <button
+          id="btnPreviewCSV"
+          type="button"
+          onclick="previewCSV()"
+          class="inline-flex shrink-0 items-center justify-center gap-2 rounded-full border border-m3-teal bg-white px-5 py-2.5 text-sm font-medium text-m3-tealDark shadow-sm transition hover:bg-m3-tealSoft disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          <span>Xem trước CSV</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- M3 KPI Summary Cards (Elevated Surface Containers) -->
+    <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="rounded-[24px] border border-m3-outline bg-m3-surface p-5 shadow-m3 transition hover:shadow-m3Hover">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-bold uppercase tracking-wider text-m3-slateMuted">Tổng bản ghi</p>
+          <span class="flex h-8 w-8 items-center justify-center rounded-full bg-m3-surfaceHigh text-m3-slate">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </span>
+        </div>
+        <p id="kpiTotal" class="mt-3 text-3xl font-bold text-m3-slate">0</p>
+        <p id="kpiMonthLabel" class="mt-1 text-xs text-m3-slateMuted">Chưa tải dữ liệu</p>
+      </div>
+
+      <div class="rounded-[24px] border border-m3-teal/40 bg-m3-surface p-5 shadow-m3 transition hover:shadow-m3Hover">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-bold uppercase tracking-wider text-m3-tealDark">Đúng giờ / Có mặt</p>
+          <span class="flex h-8 w-8 items-center justify-center rounded-full bg-m3-tealSoft text-m3-tealDark">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          </span>
+        </div>
+        <p id="kpiOnTime" class="mt-3 text-3xl font-bold text-m3-slate">0</p>
+        <p class="mt-1 text-xs text-m3-slateMuted">ON_TIME · Present</p>
+      </div>
+
+      <div class="rounded-[24px] border border-m3-orange/35 bg-m3-surface p-5 shadow-m3 transition hover:shadow-m3Hover">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-bold uppercase tracking-wider text-m3-orangeDark">Đi muộn</p>
+          <span class="flex h-8 w-8 items-center justify-center rounded-full bg-m3-orangeSoft text-m3-orange">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </span>
+        </div>
+        <p id="kpiLate" class="mt-3 text-3xl font-bold text-m3-orangeDark">0</p>
+        <p class="mt-1 text-xs text-m3-slateMuted">LATE · Late</p>
+      </div>
+
+      <div class="rounded-[24px] border border-m3-outline bg-m3-surface p-5 shadow-m3 transition hover:shadow-m3Hover">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-bold uppercase tracking-wider text-m3-slateMuted">Vắng mặt / Khác</p>
+          <span class="flex h-8 w-8 items-center justify-center rounded-full bg-m3-slate/10 text-m3-slate">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 5.636l-12.728 12.728M5.636 5.636l12.728 12.728" />
+            </svg>
+          </span>
+        </div>
+        <p id="kpiOther" class="mt-3 text-3xl font-bold text-m3-slate">0</p>
+        <p class="mt-1 text-xs text-m3-slateMuted">Absent · trạng thái khác</p>
+      </div>
+    </section>
+
+    <!-- M3 Data Table Surface -->
+    <section class="overflow-hidden rounded-[24px] border border-m3-outline bg-m3-surface shadow-m3">
+      <!-- Filter Toolbar -->
+      <div class="flex flex-col gap-3 border-b border-m3-outline bg-m3-surfaceHigh/70 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+        <div class="relative w-full sm:max-w-xs">
+          <svg class="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-m3-slateMuted" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
+          </svg>
+          <input
+            id="searchInput"
+            type="text"
+            oninput="applyFilters()"
+            placeholder="Tìm mã NV, thẻ, ghi chú..."
+            class="w-full rounded-full border border-m3-outline bg-white py-2 pl-10 pr-4 text-sm text-m3-slate placeholder-m3-slateMuted/70 focus:border-m3-teal focus:outline-none focus:ring-2 focus:ring-m3-teal/25"
+          />
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <select
+            id="statusFilter"
+            onchange="applyFilters()"
+            class="rounded-full border border-m3-outline bg-white px-4 py-2 text-sm font-medium text-m3-slate focus:border-m3-teal focus:outline-none"
+          >
+            <option value="ALL">Tất cả trạng thái</option>
+            <option value="ON_TIME">Đúng giờ / Có mặt</option>
+            <option value="LATE">Đi muộn</option>
+            <option value="OTHER">Vắng mặt / Khác</option>
+          </select>
+
+          <select
+            id="typeFilter"
+            onchange="applyFilters()"
+            class="rounded-full border border-m3-outline bg-white px-4 py-2 text-sm font-medium text-m3-slate focus:border-m3-teal focus:outline-none"
+          >
+            <option value="ALL">Tất cả phương thức</option>
+            <option value="RFID">RFID</option>
+            <option value="QR">QR</option>
+            <option value="MANUAL">Dữ liệu mẫu / Khác</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Data Table -->
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-m3-outline text-left text-sm">
+          <thead class="bg-m3-surfaceHigh/40 text-xs font-bold uppercase tracking-wider text-m3-slateMuted">
+            <tr>
+              <th class="px-5 py-3.5">Nhân viên</th>
+              <th class="px-5 py-3.5">Ngày &amp; Ca</th>
+              <th class="px-5 py-3.5">Giờ vào (VN)</th>
+              <th class="px-5 py-3.5">Giờ ra (VN)</th>
+              <th class="px-5 py-3.5">Phương thức / Thiết bị</th>
+              <th class="px-5 py-3.5">Trạng thái</th>
+              <th class="px-5 py-3.5">Ghi chú</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-m3-outline/70 bg-white">
+            <tr>
+              <td colspan="7" class="px-5 py-12 text-center text-sm text-m3-slateMuted">
+                Chọn tháng và bấm <strong>Xem điểm danh</strong> để tải dữ liệu.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Table Footer -->
+      <div class="flex items-center justify-between border-t border-m3-outline bg-m3-surfaceHigh/50 px-5 py-3 text-xs font-medium text-m3-slateMuted">
+        <span id="tableCountText">Hiển thị 0 bản ghi</span>
+        <span>Múi giờ hiển thị: UTC+7 (Việt Nam)</span>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- CSV Preview Modal -->
+  <div id="csvPreviewModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-m3-slate/60 p-4 backdrop-blur-[2px]" onclick="closeCSVPreview(event)">
+    <div class="w-full max-w-4xl rounded-[28px] border border-m3-outline bg-m3-surface p-6 shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b border-m3-outline pb-3.5">
+        <h3 class="text-base font-bold text-m3-slate">Xem trước dữ liệu CSV</h3>
+        <button type="button" onclick="closeCSVPreview()" class="rounded-full p-1.5 text-m3-slateMuted transition hover:bg-m3-surfaceHigh hover:text-m3-slate">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="mt-4 max-h-[60vh] overflow-auto rounded-2xl border border-m3-outline bg-white shadow-sm">
+        <table id="csvPreviewTable" class="min-w-full divide-y divide-m3-outline text-left text-sm">
+          <thead class="bg-m3-surfaceHigh/40 text-xs font-bold uppercase tracking-wider text-m3-slateMuted sticky top-0 z-10">
+            <tr id="csvPreviewHeader"></tr>
+          </thead>
+          <tbody id="csvPreviewBody" class="divide-y divide-m3-outline/70 bg-white"></tbody>
+        </table>
+        <div id="csvPreviewEmpty" class="hidden p-8 text-center text-m3-slateMuted">Không có dữ liệu để xem trước.</div>
+        <p id="csvPreviewCount" class="mt-3 text-xs text-m3-slateMuted text-right pr-4">0 dòng</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let allItems = [];
+    let filteredItems = [];
+    let countdownTimer = null;
+    let csvPreviewUrl = null;
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showAlert(type, message) {
+      const box = document.getElementById("alertBox");
+      const styles = {
+        error: "border-m3-orange/50 bg-m3-orangeSoft text-m3-slate",
+        success: "border-m3-teal/50 bg-m3-tealSoft text-m3-slate",
+        info: "border-m3-outline bg-m3-surface text-m3-slate",
+      };
+      box.className = `rounded-2xl border px-4 py-3 text-sm font-medium shadow-m3 ${styles[type] || styles.info}`;
+      box.textContent = message;
+      box.classList.remove("hidden");
+    }
+
+    function hideAlert() {
+      document.getElementById("alertBox").classList.add("hidden");
+    }
+
+    function setLoading(buttonId, loading, label) {
+      const btn = document.getElementById(buttonId);
+      btn.disabled = loading;
+      const span = btn.querySelector("span");
+      if (span && label) span.textContent = label;
+    }
+
+    async function callAPI(path, method = "GET", body = null) {
+      const opts = { method, headers: { "Content-Type": "application/json" } };
+      if (body) opts.body = JSON.stringify(body);
+      const res = await fetch(path, opts);
+      const text = await res.text();
+      return { status: res.status, data: text };
+    }
+
+    function normalizeStatusGroup(status) {
+      const s = String(status || "").toUpperCase();
+      if (s === "ON_TIME" || s === "PRESENT") return "ON_TIME";
+      if (s === "LATE") return "LATE";
+      return "OTHER";
+    }
+
+    function statusBadge(status) {
+      const raw = String(status || "UNKNOWN");
+      const group = normalizeStatusGroup(raw);
+      if (group === "ON_TIME") {
+        const label = raw.toUpperCase() === "ON_TIME" ? "Đúng giờ (ON_TIME)" : "Có mặt (Present)";
+        return `<span class="inline-flex items-center rounded-full bg-m3-tealSoft px-3 py-1 text-xs font-medium text-m3-slate">${escapeHtml(label)}</span>`;
+      }
+      if (group === "LATE") {
+        return `<span class="inline-flex items-center rounded-full bg-m3-orangeSoft px-3 py-1 text-xs font-medium text-m3-orangeDark">Đi muộn (${escapeHtml(raw)})</span>`;
+      }
+      return `<span class="inline-flex items-center rounded-full bg-m3-slate/10 px-3 py-1 text-xs font-medium text-m3-slate">${escapeHtml(raw)}</span>`;
+    }
+
+    function extractDateAndShift(item) {
+      const parts = String(item.recordKey || "").split("#");
+      const dateStr = parts[1] || (item.checkIn ? String(item.checkIn).slice(0, 10) : "—");
+      const shiftRaw = item.shift || parts[2] || "";
+      let shiftBadge = "";
+      if (shiftRaw === "MORNING") {
+        shiftBadge = `<span class="inline-flex rounded-full bg-m3-tealSoft/70 px-2 py-0.5 text-xs font-medium text-m3-slate">Ca sáng</span>`;
+      } else if (shiftRaw === "AFTERNOON") {
+        shiftBadge = `<span class="inline-flex rounded-full bg-m3-orangeSoft/70 px-2 py-0.5 text-xs font-medium text-m3-orangeDark">Ca chiều</span>`;
+      } else if (shiftRaw) {
+        shiftBadge = `<span class="inline-flex rounded-full bg-m3-surfaceHigh px-2 py-0.5 text-xs font-medium text-m3-slateMuted">${escapeHtml(shiftRaw)}</span>`;
+      }
+      return { dateStr, shiftBadge };
+    }
+
+    function formatTime(isoStr) {
+      if (!isoStr) return `<span class="text-m3-slateMuted/40">—</span>`;
+      const s = String(isoStr);
+      const timePart = s.includes("T") ? s.split("T")[1].slice(0, 8) : s;
+      return `<span class="font-mono text-xs font-medium text-m3-slate">${escapeHtml(timePart)}</span>`;
+    }
+
+    function credentialBadge(item) {
+      const type = String(item.credentialType || "").toUpperCase();
+      if (type === "RFID") {
+        return `<span class="inline-flex items-center rounded-full bg-m3-slate px-2.5 py-0.5 text-xs font-medium text-m3-cream">RFID</span>`;
+      }
+      if (type === "QR") {
+        return `<span class="inline-flex items-center rounded-full bg-m3-teal px-2.5 py-0.5 text-xs font-medium text-m3-slate">QR</span>`;
+      }
+      return `<span class="inline-flex items-center rounded-full bg-m3-surfaceHigh px-2.5 py-0.5 text-xs font-medium text-m3-slateMuted">Seed / Thủ công</span>`;
+    }
+
+    function updateKPIs(items, month) {
+      let onTime = 0;
+      let late = 0;
+      let other = 0;
+      for (const item of items) {
+        const g = normalizeStatusGroup(item.status);
+        if (g === "ON_TIME") onTime++;
+        else if (g === "LATE") late++;
+        else other++;
+      }
+      document.getElementById("kpiTotal").textContent = items.length;
+      document.getElementById("kpiOnTime").textContent = onTime;
+      document.getElementById("kpiLate").textContent = late;
+      document.getElementById("kpiOther").textContent = other;
+      document.getElementById("kpiMonthLabel").textContent = `Tháng ${month}`;
+    }
+
+    function applyFilters() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const statusVal = document.getElementById("statusFilter").value;
+      const typeVal = document.getElementById("typeFilter").value;
+
+      filteredItems = allItems.filter((item) => {
+        if (statusVal !== "ALL" && normalizeStatusGroup(item.status) !== statusVal) {
+          return false;
+        }
+        const cType = String(item.credentialType || "").toUpperCase();
+        if (typeVal === "RFID" && cType !== "RFID") return false;
+        if (typeVal === "QR" && cType !== "QR") return false;
+        if (typeVal === "MANUAL" && (cType === "RFID" || cType === "QR")) return false;
+
+        if (q) {
+          const hay = [
+            item.credentialKey,
+            item.credentialId,
+            item.deviceId,
+            item.note,
+            item.recordKey,
+            item.status,
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      renderTable(filteredItems);
+    }
+
+    function renderTable(items) {
+      const tbody = document.getElementById("tableBody");
+      document.getElementById("tableCountText").textContent = `Hiển thị ${items.length} / ${allItems.length} bản ghi`;
+
+      if (!items.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="px-5 py-12 text-center text-sm text-m3-slateMuted">
+              Không có bản ghi nào phù hợp.
+            </td>
+          </tr>`;
+        return;
+      }
+
+      tbody.innerHTML = items
+        .map((item) => {
+          const { dateStr, shiftBadge } = extractDateAndShift(item);
+          const empId = escapeHtml(item.credentialKey || "—");
+          const credId = item.credentialId
+            ? `<div class="mt-0.5 max-w-[180px] truncate text-xs text-m3-slateMuted" title="${escapeHtml(item.credentialId)}">${escapeHtml(item.credentialId)}</div>`
+            : "";
+          const device = item.deviceId
+            ? `<div class="mt-0.5 text-xs text-m3-slateMuted">${escapeHtml(item.deviceId)}</div>`
+            : "";
+          const note = item.note ? escapeHtml(item.note) : `<span class="text-m3-slateMuted/40">—</span>`;
+
+          return `
+            <tr class="transition hover:bg-m3-cream/40">
+              <td class="px-5 py-3.5 font-bold text-m3-slate">${empId}${credId}</td>
+              <td class="px-5 py-3.5">
+                <div class="font-medium text-m3-slate">${escapeHtml(dateStr)}</div>
+                <div class="mt-0.5">${shiftBadge}</div>
+              </td>
+              <td class="px-5 py-3.5">${formatTime(item.checkIn)}</td>
+              <td class="px-5 py-3.5">${formatTime(item.checkOut)}</td>
+              <td class="px-5 py-3.5">${credentialBadge(item)}${device}</td>
+              <td class="px-5 py-3.5">${statusBadge(item.status)}</td>
+              <td class="px-5 py-3.5 text-xs text-m3-slateMuted">${note}</td>
+            </tr>`;
+        })
+        .join("");
+    }
+
+    function previewCSV() {
+      const url = csvPreviewUrl || document.getElementById("reportDownloadLink").href;
+      if (!url || url === "#") {
+        return showAlert("error", "Chưa có URL file CSV để xem trước. Hãy tạo báo cáo trước.");
+      }
+      document.getElementById("csvPreviewHeader").innerHTML = "";
+      document.getElementById("csvPreviewBody").innerHTML = "";
+      document.getElementById("csvPreviewEmpty").classList.add("hidden");
+      document.getElementById("csvPreviewCount").textContent = "Đang tải...";
+      const modal = document.getElementById("csvPreviewModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      fetchCSVPreview(url);
+    }
+
+    async function fetchCSVPreview(url) {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        const rows = parseCSV(text);
+        if (!rows.length) {
+          document.getElementById("csvPreviewEmpty").classList.remove("hidden");
+          document.getElementById("csvPreviewCount").textContent = "0 dòng";
+          return;
+        }
+        const header = rows[0];
+        const data = rows.slice(1);
+        renderCSVTable(header, data);
+        document.getElementById("csvPreviewCount").textContent = `${data.length} dòng`;
+      } catch (err) {
+        const emptyEl = document.getElementById("csvPreviewEmpty");
+        emptyEl.classList.remove("hidden");
+        emptyEl.textContent = `Không tải được file CSV: ${err.message}`;
+        document.getElementById("csvPreviewCount").textContent = "Lỗi";
+      }
+    }
+
+    // Parser CSV đơn giản, hỗ trợ trường được bao bởi dấu ngoặc kép (có chứa dấu phẩy).
+    function parseCSV(text) {
+      const rows = [];
+      let i = 0;
+      while (i < text.length) {
+        const row = [];
+        while (i < text.length) {
+          let field = "";
+          if (text[i] === '"') {
+            i++; // bỏ dấu mở
+            while (i < text.length) {
+              if (text[i] === '"') {
+                if (i + 1 < text.length && text[i + 1] === '"') {
+                  field += '"';
+                  i += 2;
+                } else {
+                  i++; // bỏ dấu đóng
+                  break;
+                }
+              } else {
+                field += text[i++];
+              }
+            }
+          } else {
+            while (i < text.length && text[i] !== "," && text[i] !== "\n" && text[i] !== "\r") {
+              field += text[i++];
+            }
+          }
+          row.push(field);
+          if (i < text.length && text[i] === ",") {
+            i++;
+            continue;
+          }
+          break;
+        }
+        rows.push(row);
+        if (i < text.length && (text[i] === "\n" || text[i] === "\r")) {
+          i++;
+          if (i < text.length && text[i] === "\n") i++;
+        }
+      }
+      // Loại dòng cuối rỗng nếu có
+      while (rows.length && rows[rows.length - 1].length === 1 && rows[rows.length - 1][0] === "") {
+        rows.pop();
+      }
+      return rows;
+    }
+
+    function renderCSVTable(header, data) {
+      const thead = document.getElementById("csvPreviewHeader");
+      const tbody = document.getElementById("csvPreviewBody");
+      thead.innerHTML = header.map((h) => `<th class="px-4 py-2.5 font-medium text-m3-slate">${escapeHtml(h)}</th>`).join("");
+
+      const MAX_ROWS = 100;
+      const displayData = data.slice(0, MAX_ROWS);
+      tbody.innerHTML = displayData
+        .map(
+          (row) =>
+            `<tr class="hover:bg-m3-cream/30">${row
+              .map((cell) => `<td class="px-4 py-2 text-m3-slate break-all">${escapeHtml(cell)}</td>`)
+              .join("")}</tr>`
+        )
+        .join("");
+
+      if (data.length > MAX_ROWS) {
+        const note = document.createElement("tr");
+        note.innerHTML = `<td colspan="${header.length}" class="px-4 py-2 text-xs text-m3-slateMuted italic">Hiển thị ${MAX_ROWS} dòng đầu tiên từ ${data.length} dòng.</td>`;
+        tbody.appendChild(note);
+      }
+    }
+
+    function closeCSVPreview(event) {
+      const modal = document.getElementById("csvPreviewModal");
+      if (event && event.target === modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+    }
+
+    function closeCSVPreview() {
+      const modal = document.getElementById("csvPreviewModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function startCountdown(seconds) {
+      if (countdownTimer) clearInterval(countdownTimer);
+      let remaining = Number(seconds) || 300;
+      const el = document.getElementById("reportCountdown");
+
+      const tick = () => {
+        if (remaining <= 0) {
+          el.textContent = "Link đã hết hạn — hãy tạo lại";
+          el.className = "rounded-full bg-m3-orangeSoft px-3 py-0.5 text-xs font-medium text-m3-orangeDark";
+          clearInterval(countdownTimer);
+          return;
+        }
+        const mm = String(Math.floor(remaining / 60)).padStart(2, "0");
+        const ss = String(remaining % 60).padStart(2, "0");
+        el.textContent = `Hiệu lực còn ${mm}:${ss}`;
+        el.className = "rounded-full bg-white px-3 py-0.5 text-xs font-medium text-m3-slate shadow-sm";
+        remaining--;
+      };
+      tick();
+      countdownTimer = setInterval(tick, 1000);
+    }
+
+    async function viewAttendance() {
+      const month = document.getElementById("month").value.trim();
+      if (!month) return showAlert("error", "Vui lòng chọn tháng (YYYY-MM).");
+
+      hideAlert();
+      setLoading("btnView", true, "Đang tải...");
+      try {
+        const { status, data } = await callAPI(`/attendance?month=${encodeURIComponent(month)}`);
+        let json;
+        try {
+          json = JSON.parse(data);
+        } catch {
+          return showAlert("error", `Phản hồi không hợp lệ (HTTP ${status}): ${data}`);
+        }
+
+        if (status !== 200 || json.ok === false || json.count === undefined) {
+          return showAlert("error", json.error || `Lỗi ${status}: Không lấy được dữ liệu điểm danh.`);
+        }
+
+        allItems = Array.isArray(json.items) ? json.items : [];
+        updateKPIs(allItems, month);
+        applyFilters();
+      } catch (err) {
+        showAlert("error", `Lỗi kết nối: ${err.message}`);
+      } finally {
+        setLoading("btnView", false, "Xem điểm danh");
+      }
+    }
+
+    async function generateReport() {
+      const month = document.getElementById("month").value.trim();
+      if (!month) return showAlert("error", "Vui lòng chọn tháng (YYYY-MM).");
+
+      hideAlert();
+      setLoading("btnReport", true, "Đang tạo CSV...");
+      try {
+        const { status, data } = await callAPI("/reports/monthly", "POST", { month });
+        let json;
+        try {
+          json = JSON.parse(data);
+        } catch {
+          return showAlert("error", `Phản hồi không hợp lệ (HTTP ${status}): ${data}`);
+        }
+
+        if (status === 200 && json.ok === true && json.url) {
+          document.getElementById("reportCount").textContent = json.recordCount ?? 0;
+          document.getElementById("reportDownloadLink").href = json.url;
+          csvPreviewUrl = json.url;
+          document.getElementById("reportCard").classList.remove("hidden");
+          startCountdown(json.expiresIn || 300);
+        } else if (json.status === "OK" && !json.url) {
+          showAlert(
+            "error",
+            "File đã được tạo nhưng thiếu URL tải. Kiểm tra route POST /reports/monthly phải trỏ về Lambda admin_api."
+          );
+        } else {
+          showAlert("error", json.error || `Lỗi ${status}: Không tạo được báo cáo.`);
+        }
+      } catch (err) {
+        showAlert("error", `Lỗi kết nối: ${err.message}`);
+      } finally {
+        setLoading("btnReport", false, "Xuất báo cáo CSV");
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      viewAttendance();
+    });
+  </script>
+</body>
+
+</html>

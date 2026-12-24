@@ -17,6 +17,14 @@
 - Khóa ghi công là `{credentialKey}#{YYYY-MM-DD}#{shift}`. Ghi có điều kiện trả `DUPLICATE` nếu nhân viên đã check-in trong cùng ngày và ca.
 - Payload thiếu/sai, mã không tồn tại, credential không hoạt động và thời điểm ngoài ca đều không ghi vào `AttendanceRecords`.
 
+## Thông báo đi muộn (Issue #16)
+
+Sau khi một bản ghi `LATE` được ghi mới thành công, Lambda gửi email dạng văn bản tiếng Việt qua SNS topic do `LATE_ALERT_TOPIC_ARN` chỉ định. Email có mã nhân viên, tên, phòng ban, ca, giờ vào theo Việt Nam, khóa bản ghi và thiết bị. Quét lại cùng nhân viên/ngày/ca trả `DUPLICATE` trước bước gửi SNS. Lượt `ON_TIME` không gửi thông báo.
+
+Để bật tính năng trên Learner Lab, [tạo topic và subscription](../infra/README.md#thông-báo-đi-muộn-issue-16), xác nhận email, sau đó cập nhật mã Lambda và thêm biến môi trường `LATE_ALERT_TOPIC_ARN` bằng ARN topic thực tế. `LabRole` cần quyền `sns:Publish` tới topic đó. Thiếu biến môi trường sẽ làm lượt `LATE` báo lỗi trước khi ghi dữ liệu, tránh có bản ghi đi muộn mà hệ thống chưa được cấu hình gửi cảnh báo.
+
+SNS email cần người nhận xác nhận subscription. SNS Standard cùng thao tác ghi DynamoDB không tạo thành một giao dịch: nếu SNS lỗi sau khi bản ghi đã lưu, lần quét lại sẽ trả `DUPLICATE` và không gửi bù. Theo dõi lỗi Lambda/CloudWatch và xử lý thủ công bản ghi gặp lỗi; để bảo đảm gửi lại tự động khi lỗi mạng, cần thêm hàng đợi thông báo và quy trình đối soát riêng.
+
 ## Test trực tiếp Lambda
 
 Tạo test event đúng giờ sáng:
@@ -170,3 +178,43 @@ aws s3 cp "s3://$BUCKET/reports/2026-01/attendance.csv" -
 
 # Minh chứng của thành viên 2:
 [Minh chứng đã tạo Lambda Function attendance.py và monthly_report.py](evidence.pdf)
+
+---
+
+# Triển khai tự động `admin_api`, `monthly_report`, `admin/index.html` và API Gateway (W3-02, Issue #17)
+
+Script [`lambda/setup_admin_api_monthly_report.py`](setup_admin_api_monthly_report.py) tự động đóng gói, cấu hình và cho phép chạy lại nhiều lần (idempotent) trên AWS Learner Lab:
+
+1. Upload `admin/index.html` lên S3 bucket với key `admin/index.html` (`Content-Type: text/html; charset=utf-8`), khớp với key Lambda quản trị đọc.
+2. Đóng gói ZIP in-memory và tạo/cập nhật hai hàm Lambda dùng `LabRole` (Python 3.12, timeout `15s`):
+   - `rfid-qr-monthly-report` (`REPORT_BUCKET`, `RECORDS_TABLE=AttendanceRecords`)
+   - `rfid-qr-admin-api` (`REPORT_BUCKET`, `ATTENDANCE_RECORDS_TABLE`, `ATTENDANCE_CREDENTIALS_TABLE`, `MONTHLY_REPORT_FUNCTION_NAME`)
+3. Tạo hoặc dùng lại HTTP API Gateway `rfid-qr-attendance-admin-api` (bật CORS), tích hợp `AWS_PROXY` (`PayloadFormatVersion=2.0`), gắn 3 route (`GET /admin`, `GET /attendance`, `POST /reports/monthly`), stage `$default` (`AutoDeploy=True`) và cấp quyền `lambda:InvokeFunction` cho `apigateway.amazonaws.com`.
+4. Cấu hình CORS trên bucket S3 cho phép `GET` từ origin của API Gateway vừa tạo hoặc dùng lại, để JavaScript xem trước CSV qua presigned URL. Script giữ các rule CORS khác và cập nhật rule `attendance-dashboard-csv-preview` khi endpoint thay đổi. Danh tính chạy script cần quyền `s3:GetBucketCORS` và `s3:PutBucketCORS`; bucket vẫn riêng tư, URL vẫn cần chữ ký hợp lệ.
+
+## Tham số dòng lệnh
+
+| Tham số | Bắt buộc | Mặc định | Mô tả |
+| --- | --- | --- | --- |
+| `--bucket` | Có | — | Tên S3 bucket báo cáo (cũng là nơi lưu `admin/index.html`) |
+| `--region` | Không | `us-east-1` | AWS Region triển khai |
+| `--role-name` | Không | `LabRole` | Tên IAM Role có sẵn trong Learner Lab |
+| `--admin-function` | Không | `rfid-qr-admin-api` | Tên hàm Lambda API quản trị |
+| `--monthly-function` | Không | `rfid-qr-monthly-report` | Tên hàm Lambda xuất báo cáo tháng |
+| `--api-name` | Không | `rfid-qr-attendance-admin-api` | Tên HTTP API Gateway |
+
+## Lệnh chạy
+
+Chạy từ thư mục gốc của repository (thay `<ten-bucket-s3>` bằng bucket thực tế, ví dụ `w1-attendance-reports-1210`):
+
+```bash
+python lambda/setup_admin_api_monthly_report.py --bucket <ten-bucket-s3> --region us-east-1
+```
+
+Sau khi chạy xong và thấy `Status : PASS`, script sẽ in ra **Invoke URL** cùng 3 đường dẫn để kiểm tra trực tiếp trên trình duyệt / `curl`:
+- Trang quản trị: `<Invoke URL>/admin`
+- Tra cứu điểm danh: `<Invoke URL>/attendance?month=2026-12`
+- Xuất báo cáo tháng (`POST`): `<Invoke URL>/reports/monthly` (body JSON `{"month": "2026-12"}`)
+
+# Minh chứng của thành viên 2:
+[Minh chứng đã tạo Lambda Function admin-api và triên khai thành công bằng script lambda/setup_admin_api_monthly_report.py](evidence.pdf)
