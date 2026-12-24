@@ -154,6 +154,8 @@ Nếu chưa có môi trường `.venv`, cài `boto3` rồi dùng `python` thay c
 
 Script upload `admin/index.html` lên S3, tạo hoặc cập nhật hai Lambda, tạo hoặc dùng lại HTTP API Gateway, cấu hình stage `$default` tự triển khai và cấp quyền API Gateway gọi Lambda quản trị. Hai Lambda dùng `LabRole`. Lambda quản trị đọc `AttendanceRecords` và gọi Lambda báo cáo tháng. Lambda báo cáo tháng tạo `reports/YYYY-MM/attendance.csv` trong bucket đã chọn. Chạy lại script sẽ cập nhật các Lambda và dùng lại API có cùng tên.
 
+HTML được lưu với key `admin/index.html`, khớp với Lambda quản trị. Script cũng cấu hình CORS trên bucket S3 cho phép `GET` từ origin của API Gateway để xem trước CSV qua presigned URL, giữ các rule CORS khác đã có. Danh tính chạy script cần thêm quyền `s3:GetBucketCORS` và `s3:PutBucketCORS`. CORS của API Gateway không thay thế cấu hình này trên S3.
+
 Khi script in `Status : PASS`, lấy `Invoke URL` từ đầu ra để kiểm thử. Không cần thêm tên stage vào URL.
 
 ```powershell

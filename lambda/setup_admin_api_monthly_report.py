@@ -47,16 +47,40 @@ def get_lab_role_arn(iam_client, account_id: str, role_name: str = "LabRole") ->
 
 
 def upload_admin_html(s3_client, bucket: str, html_path: Path = ADMIN_HTML_PATH) -> str:
-    """Upload admin/index.html to the private S3 bucket as index.html."""
+    """Upload the dashboard at the same S3 key read by admin_api."""
     if not html_path.is_file():
         raise FileNotFoundError(f"Khong tim thay file giao dien: {html_path}")
     s3_client.put_object(
         Bucket=bucket,
-        Key="index.html",
+        Key="admin/index.html",
         Body=html_path.read_bytes(),
         ContentType="text/html; charset=utf-8",
     )
-    return f"s3://{bucket}/index.html"
+    return f"s3://{bucket}/admin/index.html"
+
+
+def ensure_report_bucket_cors(s3_client, bucket: str, api_endpoint: str) -> None:
+    """Allow the dashboard to fetch presigned CSVs, preserving other CORS rules."""
+    rule_id = "attendance-dashboard-csv-preview"
+    rule = {
+        "ID": rule_id,
+        "AllowedOrigins": [api_endpoint.rstrip("/")],
+        "AllowedMethods": ["GET"],
+    }
+    try:
+        rules = s3_client.get_bucket_cors(Bucket=bucket).get("CORSRules", [])
+    except ClientError as exc:
+        if exc.response.get("Error", {}).get("Code") != "NoSuchCORSConfiguration":
+            raise
+        rules = []
+
+    updated_rules = [item for item in rules if item.get("ID") != rule_id]
+    updated_rules.append(rule)
+    if updated_rules != rules:
+        s3_client.put_bucket_cors(
+            Bucket=bucket,
+            CORSConfiguration={"CORSRules": updated_rules},
+        )
 
 
 def ensure_lambda_function(
@@ -269,6 +293,7 @@ def main() -> None:
         api_name=args.api_name,
         admin_lambda_arn=admin_arn,
     )
+    ensure_report_bucket_cors(s3, args.bucket, api_endpoint)
     perm_action = ensure_api_invoke_permission(
         lambda_client,
         function_name=args.admin_function,
