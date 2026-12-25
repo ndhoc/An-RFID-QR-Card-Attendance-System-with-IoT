@@ -103,6 +103,11 @@ def _parse_event(event: Any) -> tuple[dict[str, str], datetime] | dict[str, str]
     return ({field: event[field].strip() for field in REQUIRED_FIELDS}, scanned_at)
 
 
+def _holiday_dates() -> set[str]:
+    raw = os.environ.get("HOLIDAY_DATES", "")
+    return {item.strip() for item in raw.split(",") if item.strip()}
+
+
 def _shift_and_status(local_time: time) -> tuple[str, str] | None:
     if time(6) <= local_time < time(11):
         return "MORNING", "LATE" if local_time > time(7, 5) else "ON_TIME"
@@ -158,8 +163,19 @@ def _process_event(event: Any) -> dict[str, Any]:
         )
 
     credential_key = credential["credentialKey"]
+    local_date = local_at.strftime("%Y-%m-%d")
     month_key = local_at.strftime("%Y-%m")
-    record_key = f"{credential_key}#{local_at:%Y-%m-%d}#{shift}"
+    if local_date in _holiday_dates():
+        return {
+            "status": "HOLIDAY",
+            "credentialKey": credential_key,
+            "shift": shift,
+            "date": local_date,
+            "monthKey": month_key,
+            "message": "Scan occurred on a configured holiday; attendance was not recorded",
+        }
+
+    record_key = f"{credential_key}#{local_date}#{shift}"
     record = {
         "monthKey": month_key,
         "recordKey": record_key,
