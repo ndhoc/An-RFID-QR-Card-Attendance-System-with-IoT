@@ -5,6 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Quản trị điểm danh RFID/QR</title>
+  <style>[hidden] { display: none !important; }</style>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
@@ -45,23 +46,24 @@
 <body class="min-h-screen bg-m3-cream font-sans text-m3-slate antialiased">
   <!-- Material Design 3 Top App Bar -->
   <header class="sticky top-0 z-30 border-b border-m3-slate/10 bg-m3-slate text-m3-cream shadow-sm">
-    <div class="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-      <div class="flex items-center gap-3.5">
-        <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-m3-teal text-m3-slate shadow-sm">
-          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+    <div class="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3.5 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+      <div class="flex shrink-0 items-center gap-3">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-m3-teal text-m3-slate shadow-sm">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
           </svg>
         </div>
         <div>
-          <h1 class="text-lg font-bold tracking-tight text-white sm:text-xl">Quản trị điểm danh RFID / QR</h1>
-          <p class="text-xs text-m3-cream/75 sm:text-sm">Hệ thống chấm công IoT · AWS Serverless Dashboard</p>
+          <h1 class="whitespace-nowrap text-lg font-bold tracking-tight text-white">Quản trị điểm danh RFID / QR</h1>
+          <p class="whitespace-nowrap text-xs text-m3-cream/75">Hệ thống chấm công IoT · AWS Serverless</p>
         </div>
       </div>
 
       <!-- M3 Controls: Outlined Field + Filled Pill Buttons -->
-      <div class="flex flex-wrap items-center gap-2.5">
-        <div class="flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 backdrop-blur-sm focus-within:border-m3-teal focus-within:bg-white/15">
-          <label for="month" class="text-xs font-medium uppercase tracking-wider text-m3-cream/80">Tháng</label>
+      <div class="flex flex-wrap items-center gap-2 lg:flex-nowrap">
+        <div id="dashboardControls" hidden class="flex flex-wrap items-center gap-2 lg:flex-nowrap">
+        <div class="flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 backdrop-blur-sm focus-within:border-m3-teal focus-within:bg-white/15">
+          <label for="month" class="whitespace-nowrap text-[11px] font-medium uppercase tracking-wider text-m3-cream/80">Tháng</label>
           <input
             type="month"
             id="month"
@@ -74,9 +76,9 @@
           id="btnView"
           type="button"
           onclick="viewAttendance()"
-          class="inline-flex items-center gap-2 rounded-full bg-m3-teal px-5 py-2 text-sm font-medium text-m3-slate shadow-sm transition hover:bg-m3-tealDark hover:text-white active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+          class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-m3-teal px-3.5 py-2 text-sm font-medium text-m3-slate shadow-sm transition hover:bg-m3-tealDark hover:text-white active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
         >
-          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
           </svg>
           <span>Xem điểm danh</span>
@@ -86,13 +88,46 @@
           id="btnReport"
           type="button"
           onclick="generateReport()"
-          class="inline-flex items-center gap-2 rounded-full bg-m3-orange px-5 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-m3-orangeDark active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+          class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-m3-orange px-3.5 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-m3-orangeDark active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
         >
-          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
           </svg>
-          <span>Xuất báo cáo CSV</span>
+          <span>Xuất CSV</span>
         </button>
+
+        <span class="hidden h-6 w-px bg-white/15 lg:block" aria-hidden="true"></span>
+        </div>
+
+        <!-- Cognito Auth Controls -->
+        <button
+          id="signIn"
+          type="button"
+          class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/25 bg-white/10 px-3.5 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-white/20 active:scale-[0.98]"
+        >
+          <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+          </svg>
+          <span>Đăng nhập</span>
+        </button>
+
+        <div id="userControls" class="hidden shrink-0 items-center gap-2">
+          <span
+            id="headerUserEmail"
+            class="inline-block max-w-[165px] truncate rounded-full border border-m3-teal/40 bg-m3-tealSoft/20 px-3 py-1.5 text-xs font-medium text-m3-cream"
+            title="Tài khoản đang đăng nhập"
+          ></span>
+          <button
+            id="signOut"
+            type="button"
+            class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-m3-orange/50 bg-m3-orange/15 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-m3-orange active:scale-[0.98]"
+          >
+            <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+            <span>Đăng xuất</span>
+          </button>
+        </div>
       </div>
     </div>
   </header>
@@ -100,6 +135,20 @@
   <main class="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
     <!-- Alert / Status Banner -->
     <div id="alertBox" class="hidden rounded-2xl border px-4 py-3 text-sm font-medium shadow-m3"></div>
+
+    <section id="loginNotice" aria-labelledby="loginNoticeTitle" class="mx-auto mt-12 max-w-lg rounded-[28px] border border-m3-outline bg-m3-surface px-6 py-12 text-center shadow-m3 sm:px-10">
+      <div class="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-m3-tealSoft text-m3-tealDark" aria-hidden="true">
+        <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+          <rect x="5" y="10" width="14" height="11" rx="2" />
+          <path stroke-linecap="round" d="M8 10V7a4 4 0 018 0v3m-4 5v2" />
+        </svg>
+      </div>
+      <h2 id="loginNoticeTitle" class="text-xl font-bold">Bạn cần đăng nhập để xem</h2>
+      <p class="mt-3 text-sm leading-6 text-m3-slateMuted">Đăng nhập bằng tài khoản quản trị để xem điểm danh và xuất báo cáo.</p>
+      <button id="loginNoticeButton" type="button" class="mt-6 inline-flex items-center justify-center rounded-full bg-m3-teal px-6 py-2.5 text-sm font-medium text-m3-slate shadow-sm transition hover:bg-m3-tealDark hover:text-white disabled:opacity-60">Đăng nhập</button>
+    </section>
+
+    <div id="dashboardContent" hidden class="space-y-6">
 
     <!-- M3 Tonal Report Card -->
     <section id="reportCard" class="hidden rounded-[24px] border border-m3-teal/40 bg-m3-tealSoft/90 p-5 shadow-m3">
@@ -270,6 +319,20 @@
       </div>
     </section>
 
+    <!-- Collapsible Cognito Token Info (hiện khi đã đăng nhập) -->
+    <details id="authDebugSection" class="hidden rounded-[20px] border border-m3-outline bg-m3-surface p-4 shadow-m3">
+      <summary class="cursor-pointer text-xs font-bold uppercase tracking-wider text-m3-slateMuted hover:text-m3-slate">
+        Thông tin phiên đăng nhập Cognito
+      </summary>
+      <div class="mt-3 space-y-2 text-xs text-m3-slate">
+        <div><strong>Email:</strong> <pre id="email" class="mt-1 overflow-auto rounded-xl bg-m3-slate p-2.5 text-m3-cream"></pre></div>
+        <div><strong>Access token:</strong> <pre id="access-token" class="mt-1 max-h-24 overflow-auto rounded-xl bg-m3-slate p-2.5 text-m3-cream"></pre></div>
+        <div><strong>ID token:</strong> <pre id="id-token" class="mt-1 max-h-24 overflow-auto rounded-xl bg-m3-slate p-2.5 text-m3-cream"></pre></div>
+        <div><strong>Refresh token:</strong> <pre id="refresh-token" class="mt-1 max-h-24 overflow-auto rounded-xl bg-m3-slate p-2.5 text-m3-cream"></pre></div>
+      </div>
+    </details>
+    </div>
+
   </main>
 
   <!-- CSV Preview Modal -->
@@ -301,6 +364,32 @@
     let filteredItems = [];
     let countdownTimer = null;
     let csvPreviewUrl = null;
+
+    function clearDashboard() {
+      allItems = [];
+      filteredItems = [];
+      csvPreviewUrl = null;
+      clearInterval(countdownTimer);
+      countdownTimer = null;
+      renderTable([]);
+      for (const id of ["kpiTotal", "kpiOnTime", "kpiLate", "kpiOther", "reportCount"]) {
+        document.getElementById(id).textContent = "0";
+      }
+      document.getElementById("kpiMonthLabel").textContent = "Chưa tải dữ liệu";
+      document.getElementById("reportCard").classList.add("hidden");
+      document.getElementById("reportDownloadLink").removeAttribute("href");
+      document.getElementById("reportCountdown").textContent = "";
+      document.getElementById("searchInput").value = "";
+      document.getElementById("statusFilter").value = "ALL";
+      document.getElementById("typeFilter").value = "ALL";
+      for (const id of ["email", "access-token", "id-token", "refresh-token", "headerUserEmail", "csvPreviewCount"]) {
+        document.getElementById(id).textContent = "";
+      }
+      document.getElementById("csvPreviewHeader").innerHTML = "";
+      document.getElementById("csvPreviewBody").innerHTML = "";
+      closeCSVPreview();
+      hideAlert();
+    }
 
     function escapeHtml(value) {
       return String(value ?? "")
@@ -335,10 +424,19 @@
     }
 
     async function callAPI(path, method = "GET", body = null) {
-      const opts = { method, headers: { "Content-Type": "application/json" } };
+      const headers = { "Content-Type": "application/json" };
+      const token = window.__cognitoUser?.access_token;
+      if (!token || window.__cognitoUser.expired) {
+        throw new Error("Bạn cần đăng nhập để xem.");
+      }
+      headers["Authorization"] = `Bearer ${token}`;
+      const opts = { method, headers };
       if (body) opts.body = JSON.stringify(body);
       const res = await fetch(path, opts);
       const text = await res.text();
+      if (window.__cognitoUser?.access_token !== token || window.__cognitoUser?.expired) {
+        throw new Error("Phiên đăng nhập đã kết thúc.");
+      }
       return { status: res.status, data: text };
     }
 
@@ -505,10 +603,13 @@
     }
 
     async function fetchCSVPreview(url) {
+      const user = window.__cognitoUser;
+      if (!user || user.expired) return;
       try {
         const res = await fetch(url);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const text = await res.text();
+        if (window.__cognitoUser !== user || user.expired) return;
         const rows = parseCSV(text);
         if (!rows.length) {
           document.getElementById("csvPreviewEmpty").classList.remove("hidden");
@@ -520,6 +621,7 @@
         renderCSVTable(header, data);
         document.getElementById("csvPreviewCount").textContent = `${data.length} dòng`;
       } catch (err) {
+        if (window.__cognitoUser !== user || user.expired) return;
         const emptyEl = document.getElementById("csvPreviewEmpty");
         emptyEl.classList.remove("hidden");
         emptyEl.textContent = `Không tải được file CSV: ${err.message}`;
@@ -695,13 +797,148 @@
       } catch (err) {
         showAlert("error", `Lỗi kết nối: ${err.message}`);
       } finally {
-        setLoading("btnReport", false, "Xuất báo cáo CSV");
+        setLoading("btnReport", false, "Xuất CSV");
       }
     }
 
-    window.addEventListener("DOMContentLoaded", () => {
-      viewAttendance();
+  </script>
+
+  <!-- Amazon Cognito OIDC Authentication -->
+  <script type="module">
+    const COGNITO_DOMAIN = "https://us-east-1twvo3cux4.auth.us-east-1.amazoncognito.com";
+    const USER_POOL_ID = "us-east-1_TwVO3CUx4";
+    const LOGOUT_URI = "https://audc29xgqb.execute-api.us-east-1.amazonaws.com/admin";
+
+    const cognitoAuthConfig = {
+      authority: `https://cognito-idp.us-east-1.amazonaws.com/${USER_POOL_ID}`,
+      client_id: "5k0mje3vkdltho3ria0h6nf941",
+      redirect_uri: "https://audc29xgqb.execute-api.us-east-1.amazonaws.com/admin",
+      response_type: "code",
+      scope: "openid email attendance-api/attendance.read attendance-api/reports.write",
+      metadata: {
+        issuer: `https://cognito-idp.us-east-1.amazonaws.com/${USER_POOL_ID}`,
+        authorization_endpoint: `${COGNITO_DOMAIN}/oauth2/authorize`,
+        token_endpoint: `${COGNITO_DOMAIN}/oauth2/token`,
+        userinfo_endpoint: `${COGNITO_DOMAIN}/oauth2/userInfo`,
+        end_session_endpoint: `${COGNITO_DOMAIN}/logout`,
+      },
+    };
+
+    let userManager = null;
+
+    async function loadOidcModule() {
+      const cdnUrls = [
+        "https://cdn.jsdelivr.net/npm/oidc-client-ts@3/+esm",
+        "https://esm.sh/oidc-client-ts@3",
+      ];
+      let lastError = null;
+      for (const url of cdnUrls) {
+        try {
+          return await import(url);
+        } catch (err) {
+          lastError = err;
+        }
+      }
+      throw lastError || new Error("Không tải được thư viện oidc-client-ts");
+    }
+
+    async function signOutRedirect() {
+      renderAuthState(null);
+      if (userManager) {
+        await userManager.removeUser();
+      }
+      window.location.href = `${COGNITO_DOMAIN}/logout?client_id=${cognitoAuthConfig.client_id}&logout_uri=${encodeURIComponent(LOGOUT_URI)}`;
+    }
+
+    function renderAuthState(user) {
+      const signInBtn = document.getElementById("signIn");
+      const userControls = document.getElementById("userControls");
+      const headerEmail = document.getElementById("headerUserEmail");
+      const authDebug = document.getElementById("authDebugSection");
+      const authenticated = Boolean(user && !user.expired && user.access_token);
+      document.getElementById("loginNotice").hidden = authenticated;
+      document.getElementById("dashboardControls").hidden = !authenticated;
+      document.getElementById("dashboardContent").hidden = !authenticated;
+
+      if (authenticated) {
+        window.__cognitoUser = user;
+        const email = user.profile?.email || user.profile?.["cognito:username"] || "Đã đăng nhập";
+        headerEmail.textContent = email;
+        signInBtn.classList.add("hidden");
+        userControls.classList.remove("hidden");
+        userControls.classList.add("flex");
+        authDebug.classList.remove("hidden");
+
+        document.getElementById("email").textContent = user.profile?.email || "";
+        document.getElementById("access-token").textContent = user.access_token || "";
+        document.getElementById("id-token").textContent = user.id_token || "";
+        document.getElementById("refresh-token").textContent = user.refresh_token || "";
+        // Fetch only after the OIDC callback/session has supplied the access token.
+        viewAttendance();
+      } else {
+        window.__cognitoUser = null;
+        clearDashboard();
+        signInBtn.classList.remove("hidden");
+        userControls.classList.add("hidden");
+        userControls.classList.remove("flex");
+        authDebug.classList.add("hidden");
+      }
+    }
+
+    document.getElementById("loginNoticeButton").addEventListener("click", () => {
+      document.getElementById("signIn").click();
     });
+
+    document.getElementById("signIn").addEventListener("click", async () => {
+      const btn = document.getElementById("signIn");
+      const span = btn.querySelector("span");
+      try {
+        if (!userManager) {
+          throw new Error("Cognito Auth chưa khởi tạo xong. Hãy kiểm tra kết nối mạng hoặc Console (F12).");
+        }
+        btn.disabled = true;
+        if (span) span.textContent = "Đang chuyển...";
+        await userManager.signinRedirect();
+      } catch (err) {
+        console.error("Cognito signIn error:", err);
+        showAlert("error", `Lỗi đăng nhập Cognito: ${err.message || err}`);
+        btn.disabled = false;
+        if (span) span.textContent = "Đăng nhập";
+      }
+    });
+
+    document.getElementById("signOut").addEventListener("click", async () => {
+      try {
+        await signOutRedirect();
+      } catch (err) {
+        console.error("Cognito signOut error:", err);
+        showAlert("error", `Lỗi đăng xuất Cognito: ${err.message || err}`);
+      }
+    });
+
+    async function initAuth() {
+      try {
+        const { UserManager } = await loadOidcModule();
+        userManager = new UserManager({ ...cognitoAuthConfig });
+        userManager.events.addUserUnloaded(() => renderAuthState(null));
+        userManager.events.addAccessTokenExpired(() => renderAuthState(null));
+
+        const params = new URLSearchParams(window.location.search);
+        if (params.has("code") && params.has("state")) {
+          const user = await userManager.signinCallback();
+          window.history.replaceState({}, document.title, window.location.pathname);
+          renderAuthState(user);
+          return;
+        }
+        const existingUser = await userManager.getUser();
+        renderAuthState(existingUser);
+      } catch (err) {
+        console.error("Cognito initAuth error:", err);
+        showAlert("error", `Lỗi khởi tạo Cognito: ${err.message || err}`);
+      }
+    }
+
+    initAuth();
   </script>
 </body>
 

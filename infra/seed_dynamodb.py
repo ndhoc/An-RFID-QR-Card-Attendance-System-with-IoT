@@ -1,8 +1,9 @@
-"""Seed 5 credentials va 5 ban ghi check-in mau vao DynamoDB."""
+"""Seed 5 credentials va du lieu mau check-in (bao gom cac moc bien ca) vao DynamoDB."""
 
 from __future__ import annotations
 
 import argparse
+import json
 from datetime import datetime, timedelta, timezone
 
 import boto3
@@ -112,9 +113,162 @@ TABLES = {
                 "status": "ON_TIME",
                 "note": "",
             },
+            # Du lieu mau minh hoa cac moc bien trong ca (2026-12-14): 06:00, 07:05, 07:06, 12:00, 13:05, 13:06
+            {
+                "monthKey": "2026-12",
+                "recordKey": "emp-001#2026-12-14#MORNING",
+                "credentialKey": "emp-001",
+                "shift": "MORNING",
+                "checkIn": "2026-12-14T06:00:00+07:00",
+                "checkOut": None,
+                "status": "ON_TIME",
+                "note": "Moc bat dau ca sang 06:00",
+            },
+            {
+                "monthKey": "2026-12",
+                "recordKey": "emp-002#2026-12-14#MORNING",
+                "credentialKey": "emp-002",
+                "shift": "MORNING",
+                "checkIn": "2026-12-14T07:05:00+07:00",
+                "checkOut": None,
+                "status": "ON_TIME",
+                "note": "Moc cuoi dung gio ca sang 07:05",
+            },
+            {
+                "monthKey": "2026-12",
+                "recordKey": "emp-003#2026-12-14#MORNING",
+                "credentialKey": "emp-003",
+                "shift": "MORNING",
+                "checkIn": "2026-12-14T07:06:00+07:00",
+                "checkOut": None,
+                "status": "LATE",
+                "note": "Moc bat dau di muon ca sang 07:06",
+            },
+            {
+                "monthKey": "2026-12",
+                "recordKey": "emp-001#2026-12-14#AFTERNOON",
+                "credentialKey": "emp-001",
+                "shift": "AFTERNOON",
+                "checkIn": "2026-12-14T12:00:00+07:00",
+                "checkOut": None,
+                "status": "ON_TIME",
+                "note": "Moc bat dau ca chieu 12:00",
+            },
+            {
+                "monthKey": "2026-12",
+                "recordKey": "emp-002#2026-12-14#AFTERNOON",
+                "credentialKey": "emp-002",
+                "shift": "AFTERNOON",
+                "checkIn": "2026-12-14T13:05:00+07:00",
+                "checkOut": None,
+                "status": "ON_TIME",
+                "note": "Moc cuoi dung gio ca chieu 13:05",
+            },
+            {
+                "monthKey": "2026-12",
+                "recordKey": "emp-003#2026-12-14#AFTERNOON",
+                "credentialKey": "emp-003",
+                "shift": "AFTERNOON",
+                "checkIn": "2026-12-14T13:06:00+07:00",
+                "checkOut": None,
+                "status": "LATE",
+                "note": "Moc bat dau di muon ca chieu 13:06",
+            },
         ],
     },
 }
+
+# 8 payload mau tai cac moc 06:00, 07:05, 07:06, 11:00, 12:00, 13:05, 13:06, 17:00 (gom ca ngoai ca OUTSIDE_SHIFT)
+SHIFT_BOUNDARY_TEST_EVENTS = [
+    {
+        "description": "06:00 VN - Bat dau ca sang (ON_TIME)",
+        "expectedStatus": "ON_TIME",
+        "payload": {
+            "eventId": "seed-boundary-0600",
+            "deviceId": "rfid-qr-attendance-reader-01",
+            "credentialType": "RFID",
+            "credentialId": "RFID-12345678",
+            "scannedAt": "2026-12-13T23:00:00Z",
+        },
+    },
+    {
+        "description": "07:05 VN - Moc cuoi dung gio ca sang (ON_TIME)",
+        "expectedStatus": "ON_TIME",
+        "payload": {
+            "eventId": "seed-boundary-0705",
+            "deviceId": "rfid-qr-attendance-reader-01",
+            "credentialType": "RFID",
+            "credentialId": "RFID-23456789",
+            "scannedAt": "2026-12-14T00:05:00Z",
+        },
+    },
+    {
+        "description": "07:06 VN - Bat dau di muon ca sang (LATE)",
+        "expectedStatus": "LATE",
+        "payload": {
+            "eventId": "seed-boundary-0706",
+            "deviceId": "rfid-qr-attendance-reader-01",
+            "credentialType": "RFID",
+            "credentialId": "RFID-34567890",
+            "scannedAt": "2026-12-14T00:06:00Z",
+        },
+    },
+    {
+        "description": "11:00 VN - Ket thuc ca sang / Ngoai ca (OUTSIDE_SHIFT)",
+        "expectedStatus": "OUTSIDE_SHIFT",
+        "payload": {
+            "eventId": "seed-boundary-1100",
+            "deviceId": "rfid-qr-attendance-reader-01",
+            "credentialType": "RFID",
+            "credentialId": "RFID-45678901",
+            "scannedAt": "2026-12-14T04:00:00Z",
+        },
+    },
+    {
+        "description": "12:00 VN - Bat dau ca chieu (ON_TIME)",
+        "expectedStatus": "ON_TIME",
+        "payload": {
+            "eventId": "seed-boundary-1200",
+            "deviceId": "rfid-qr-attendance-reader-01",
+            "credentialType": "RFID",
+            "credentialId": "RFID-12345678",
+            "scannedAt": "2026-12-14T05:00:00Z",
+        },
+    },
+    {
+        "description": "13:05 VN - Moc cuoi dung gio ca chieu (ON_TIME)",
+        "expectedStatus": "ON_TIME",
+        "payload": {
+            "eventId": "seed-boundary-1305",
+            "deviceId": "rfid-qr-attendance-reader-01",
+            "credentialType": "RFID",
+            "credentialId": "RFID-23456789",
+            "scannedAt": "2026-12-14T06:05:00Z",
+        },
+    },
+    {
+        "description": "13:06 VN - Bat dau di muon ca chieu (LATE)",
+        "expectedStatus": "LATE",
+        "payload": {
+            "eventId": "seed-boundary-1306",
+            "deviceId": "rfid-qr-attendance-reader-01",
+            "credentialType": "RFID",
+            "credentialId": "RFID-34567890",
+            "scannedAt": "2026-12-14T06:06:00Z",
+        },
+    },
+    {
+        "description": "17:00 VN - Ket thuc ca chieu / Ngoai ca (OUTSIDE_SHIFT)",
+        "expectedStatus": "OUTSIDE_SHIFT",
+        "payload": {
+            "eventId": "seed-boundary-1700",
+            "deviceId": "rfid-qr-attendance-reader-01",
+            "credentialType": "RFID",
+            "credentialId": "RFID-45678901",
+            "scannedAt": "2026-12-14T10:00:00Z",
+        },
+    },
+]
 
 
 def _item_to_dynamodb(item: dict) -> dict:
@@ -163,7 +317,16 @@ if __name__ == "__main__":
         help="Ten cac bang du lieu can seed (mac dinh: tat ca)",
     )
     parser.add_argument("--region", default="us-east-1", help="AWS Region (mac dinh: us-east-1)")
+    parser.add_argument(
+        "--print-boundary-events",
+        action="store_true",
+        help="In ra 8 payload mau tai cac moc 06:00, 07:05, 07:06, 11:00, 12:00, 13:05, 13:06, 17:00 roi thoat",
+    )
     args = parser.parse_args()
+
+    if args.print_boundary_events:
+        print(json.dumps(SHIFT_BOUNDARY_TEST_EVENTS, ensure_ascii=False, indent=2))
+        raise SystemExit(0)
 
     sts = boto3.client("sts", region_name=args.region)
     db = boto3.client("dynamodb", region_name=args.region)
