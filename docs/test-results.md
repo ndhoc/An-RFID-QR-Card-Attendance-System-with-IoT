@@ -231,3 +231,67 @@ Các payload dùng `credentialType`, `credentialId`, `scannedAt` theo bảng, c�
 Email thẻ lỗi có nguyên nhân, trạng thái, loại thẻ, thiết bị, thời gian theo Việt Nam, eventId và thông báo không ghi nhận chấm công. Kết luận không ghi công sai dựa trên kết quả Scan DynamoDB, không chỉ dựa vào câu mô tả trong email.
 
 Hướng dẫn cấu hình và hành vi khi thiếu topic/SNS lỗi nằm trong [Lambda README](../lambda/README.md) và [hướng dẫn triển khai](../infra/README.md). Các lượt MQTT mô phỏng trên được gửi thật qua IoT Core, Lambda và SNS; không mô tả chúng là reader chạy bằng giờ thực trong ca.
+
+
+## W3-08 — Issue #57: Lambda Test trên AWS Console, 24/12/2026
+
+Lambda `rfid-qr-attendance-processor`, tài khoản `511321204334`, region `us-east-1`, code từ `developing`, cấu hình `HOLIDAY_DATES=2027-01-01`.
+
+**12/12 ca PASS bằng nút Test (Synchronous) trong AWS Lambda Console**. Bộ dưới đây thay thế bộ invoke Boto3 trước đó làm minh chứng nghiệm thu. Đây là payload với thời gian mô phỏng; không mô tả là lượt quét reader thực tế. Unit test local không được chạy lại trong đợt kiểm thử Console này.
+
+Mỗi lượt dùng `deviceId=rfid-qr-attendance-reader-01`, credential của `emp-001` đang active. RFID là `RFID-12345678`, QR là `https://attendance.local/qr/emp-001`. `eventId` bằng tiền tố `w3-08-console-final-` ghép với mã ca trong bảng. Dùng ngày mới cho các ca ghi công để tránh bản ghi của lượt kiểm thử trước. Test event được chạy trực tiếp, không lưu đè test event cũ của Lab.
+
+| Ca | Loại thẻ | scannedAt (UTC) | Thời gian Việt Nam | Kỳ vọng / thực tế | Ảnh Lambda Console |
+| --- | --- | --- | --- | --- | --- |
+| tc01-holiday-on-time | RFID | 2027-01-01T00:00:00Z | 2027-01-01T07:00:00+07:00 | HOLIDAY / HOLIDAY — PASS | [Ảnh](evidence/week-3/tv1-w3-08-console-tc01-holiday-on-time.jpg) |
+| tc02-holiday-late | QR | 2027-01-01T06:10:00Z | 2027-01-01T13:10:00+07:00 | HOLIDAY / HOLIDAY — PASS | [Ảnh](evidence/week-3/tv1-w3-08-console-tc02-holiday-late.jpg) |
+| tc03-holiday-outside | RFID | 2027-01-01T04:00:00Z | 2027-01-01T11:00:00+07:00 | OUTSIDE_SHIFT / OUTSIDE_SHIFT — PASS | [Ảnh](evidence/week-3/tv1-w3-08-console-tc03-holiday-outside.jpg) |
+| tc04-rollover-holiday | RFID | 2026-12-31T23:05:00Z | 2027-01-01T06:05:00+07:00 | HOLIDAY / HOLIDAY — PASS | [Ảnh](evidence/week-3/tv1-w3-08-console-tc04-rollover-holiday.jpg) |
+| tc05-rollover-normal | RFID | 2027-02-28T23:05:00Z | 2027-03-01T06:05:00+07:00 | ON_TIME / ON_TIME — PASS | [Ảnh](evidence/week-3/tv1-w3-08-console-tc05-rollover-normal.jpg) |
+| tc06-duplicate-first | RFID | 2027-01-11T00:00:00Z | 2027-01-11T07:00:00+07:00 | ON_TIME / ON_TIME — PASS | [Ảnh](evidence/week-3/tv1-w3-08-console-tc06-duplicate-first.jpg) |
+| tc07-duplicate-after-5s | RFID | 2027-01-11T00:00:05Z | 2027-01-11T07:00:05+07:00 | DUPLICATE / DUPLICATE — PASS | [Ảnh](evidence/week-3/tv1-w3-08-console-tc07-duplicate-after-5s.jpg) |
+| tc08-before-morning | RFID | 2027-01-11T22:59:59Z | 2027-01-12T05:59:59+07:00 | OUTSIDE_SHIFT / OUTSIDE_SHIFT — PASS | [Ảnh](evidence/week-3/tv1-w3-08-console-tc08-before-morning.jpg) |
+| tc09-morning-start | RFID | 2027-01-11T23:00:00Z | 2027-01-12T06:00:00+07:00 | ON_TIME / ON_TIME — PASS | [Ảnh](evidence/week-3/tv1-w3-08-console-tc09-morning-start.jpg) |
+| tc10-before-afternoon | QR | 2027-01-12T04:59:59Z | 2027-01-12T11:59:59+07:00 | OUTSIDE_SHIFT / OUTSIDE_SHIFT — PASS | [Ảnh](evidence/week-3/tv1-w3-08-console-tc10-before-afternoon.jpg) |
+| tc11-afternoon-start | QR | 2027-01-12T05:00:00Z | 2027-01-12T12:00:00+07:00 | ON_TIME / ON_TIME — PASS | [Ảnh](evidence/week-3/tv1-w3-08-console-tc11-afternoon-start.jpg) |
+| tc12-normal-late | RFID | 2027-01-11T06:10:00Z | 2027-01-11T13:10:00+07:00 | LATE / LATE — PASS | [Ảnh](evidence/week-3/tv1-w3-08-console-tc12-normal-late.jpg) |
+
+Đối chiếu thực tế:
+
+- TC01–TC04: ngày lễ đúng giờ/đi muộn và chuyển ngày tháng dùng ngày Việt Nam; ngoài ca vẫn trả OUTSIDE_SHIFT. [DynamoDB ngày lễ ca sáng](evidence/week-3/tv1-w3-08-dynamodb-holiday-morning.jpg) và [ca chiều](evidence/week-3/tv1-w3-08-dynamodb-holiday-afternoon.jpg) đều trả 0 item. Các response ngày lễ không có notificationMessageId.
+- TC05: UTC `2027-02-28T23:05:00Z` thành `2027-03-01T06:05:00+07:00`, monthKey `2027-03`, recordKey `emp-001#2027-03-01#MORNING`.
+- TC06–TC07: cùng recordKey `emp-001#2027-01-11#MORNING`. [JSON item trên DynamoDB sau lượt quét trùng](evidence/week-3/tv1-w3-08-console-dynamodb-duplicate.jpg) giữ eventId `w3-08-console-final-tc06-duplicate-first` và checkIn `2027-01-11T07:00:00+07:00`; không bị đổi sang lượt sau 5 giây.
+- TC08–TC11: trước ca một giây bị từ chối, đúng 06:00 và 12:00 được ON_TIME, đúng ngày Việt Nam.
+- TC12: LATE, recordKey `emp-001#2027-01-11#AFTERNOON`, checkIn `2027-01-11T13:10:00+07:00`, SNS MessageId `249fd5b6-6a15-547e-a61e-b61128eef604`. [Email nhận thật trên TinoMail](evidence/week-3/tv1-w3-08-console-sns-email.jpg) khớp nhân viên, ca, checkIn và recordKey.
+- [CloudWatch Console: 12/12 kết quả](evidence/week-3/tv1-w3-08-console-cloudwatch-12-cases.jpg), lọc tiền tố eventId `w3-08-console-final-`, loại PROCESSING. Tập kết quả có đúng 12 lượt và các recordKey khớp Lambda.
+- [Cấu hình HOLIDAY_DATES trên AWS Console](evidence/week-3/tv1-w3-08-holiday-env.jpg).
+
+Request ID để tra lại từng invocation:
+
+| Ca | Request ID |
+| --- | --- |
+| tc01-holiday-on-time | `20ec1ecd-3401-43b5-ba23-ce90689adba5` |
+| tc02-holiday-late | `643c7c52-5b19-4958-9ced-4aa85af706aa` |
+| tc03-holiday-outside | `614f879a-2f6a-480e-b664-962063a0c9dc` |
+| tc04-rollover-holiday | `3aaed4a1-e163-4b9a-b34c-06ae94927a39` |
+| tc05-rollover-normal | `1b1b04c7-6c82-4109-96e5-e9aa9432debb` |
+| tc06-duplicate-first | `47469bbd-695e-4e0c-8493-966cb57b93a1` |
+| tc07-duplicate-after-5s | `95548a36-b732-4368-a383-391acf246d49` |
+| tc08-before-morning | `c2324421-0a1e-477f-9ba6-4e00030c0f5c` |
+| tc09-morning-start | `61e6df44-1466-4964-bd00-46a23f16db8c` |
+| tc10-before-afternoon | `c56c109b-11a0-4e24-ae6a-3c8ab4d4a1f8` |
+| tc11-afternoon-start | `3cf986cf-6da3-46ea-a8e5-59cab529b9f2` |
+| tc12-normal-late | `dce75faf-c3d5-4958-a000-92cfc726c73c` |
+
+Đã có minh chứng cho cả hai checklist TV1 của issue #57: triển khai/cấu hình và chạy payload bằng Lambda Test; đối chiếu Lambda, DynamoDB, SNS và lưu ảnh vào `docs/evidence/week-3/`. Tất cả ảnh kết quả mới chụp trực tiếp AWS Console; ảnh email chụp TinoMail, không có con trỏ chuột. Không tạo lại thư mục CLI hoặc ảnh báo cáo local.
+
+### Kiểm tra lại sau khi khởi động Learner Lab
+
+Kiểm tra chỉ đọc bằng credentials project đã cập nhật, không deploy lại và không tạo thêm lượt chấm công:
+
+- Tài khoản vẫn là `511321204334`; Lambda `Active`, cập nhật `Successful`, Python 3.12, handler `attendance.lambda_handler`, timeout 15 giây và `HOLIDAY_DATES=2027-01-01`.
+- Nội dung `attendance.py` đang triển khai khớp chính xác với `developing` tại commit `c33a11201de6046fa470779476a8c5e5f18a4acb` (merge PR #67).
+- Đọc nhất quán DynamoDB: ngày lễ 01/01 không có bản ghi cả hai ca; năm bản ghi của TC05, TC06, TC09, TC11, TC12 vẫn đúng eventId, checkIn và trạng thái. TC07 không ghi đè TC06.
+- CloudWatch còn 24 log sự kiện, gồm đúng 12 kết quả kết thúc với eventId, status, Request ID và SNS MessageId khớp bộ Console phía trên. Topic SNS tồn tại, có một email subscription đã xác nhận. Việc nhận email thực tế đã được chụp ở lượt Console, không gửi email mới trong lần kiểm tra lại này.
+- Chạy test trên bản sao tạm của đúng commit trên, không đổi nhánh hay ghi đè working tree: `python -m unittest discover -s tests -v` đạt **20/20** test chấm công; `python -m pytest -q -p no:cacheprovider tests` đạt **39 passed, 19 subtests passed** cho toàn bộ thư mục tests.
+- Tất cả 18 đường dẫn minh chứng trong phần W3-08 đều tồn tại. Hai checklist TV1 trên GitHub vẫn chưa được tích; tài liệu và ảnh minh chứng đang ở working tree, chưa được commit/push trong đợt thực hiện này.
