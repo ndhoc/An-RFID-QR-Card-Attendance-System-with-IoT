@@ -12,25 +12,31 @@ Sơ đồ dựa trên [bản tổng hợp sáu dịch vụ AWS](services-summary
 
 ## Ghi nhận lượt quét và xác định đi muộn
 
-1. Đầu đọc mô phỏng gửi JSON qua MQTT trên TLS tới topic `attendance/scans` của AWS IoT Core. Bản tin có `event_id` để nhận diện lượt quét, `card_id` để tra thẻ, `reader_id` để xác định đầu đọc và `scanned_at` để ghi thời điểm quét.
-2. IoT Rule khớp topic và chuyển bản tin sang Lambda `attendance`. Lambda tra `card_id` trong DynamoDB để xác định nhân viên, rồi dùng `scanned_at` quy đổi sang giờ Việt Nam để tìm ca được phân công tại thời điểm quét.
-3. Với lượt vào ca, Lambda tính hạn đến đúng giờ bằng giờ bắt đầu ca cộng thời gian cho phép theo quy định của nhóm. Lượt quét sau hạn được đánh dấu đi muộn. Lượt quét đúng hạn hoặc sớm hơn được đánh dấu đúng giờ.
-4. Lambda ghi mã lượt quét, mã nhân viên, mã ca, mã đầu đọc, thời điểm quét và trạng thái chấm công vào DynamoDB. Nếu thẻ chưa đăng ký hoặc không xác định được ca, hàm dừng xử lý và ghi lý do vào nhật ký để kiểm tra.
+1. Đầu đọc mô phỏng gửi JSON qua MQTT trên TLS tới topic `attendance/scans` của AWS IoT Core. Bản tin gồm `eventId`, `deviceId`, `credentialType` (`RFID` hoặc `QR`), `credentialId` và `scannedAt` (ISO 8601 UTC).
+2. IoT Rule khớp topic và chuyển bản tin sang Lambda `attendance` (`lambda/attendance.py`). Lambda đổi `scannedAt` sang giờ Việt Nam (`UTC+7`) để xác định ca làm: ca sáng `06:00`–`11:00` (hạn đúng giờ `07:05`), ca chiều `12:00`–`17:00` (hạn đúng giờ `13:05`). Ngoài hai khung giờ này trả về `OUTSIDE_SHIFT`.
+3. Lambda tra `cardId` hoặc `qrCode` trong `AttendanceCredentials` để xác định nhân viên và kiểm tra `active = true`. Nếu ngày quét (`UTC+7`) nằm trong biến môi trường `HOLIDAY_DATES`, lượt quét hợp lệ trong ca trả về `HOLIDAY`, không ghi công và không gửi SNS đi muộn.
+4. Với ngày làm việc bình thường, Lambda ghi bản ghi vào `AttendanceRecords` với khóa `monthKey` (`YYYY-MM`) và `recordKey` (`{credentialKey}#{YYYY-MM-DD}#{shift}`) cùng điều kiện `attribute_not_exists(monthKey)`. Nếu đã tồn tại, trả về `DUPLICATE` và không ghi đè. Toàn bộ quá trình được ghi log JSON có cấu trúc lên CloudWatch Logs.
 
-Ví dụ, `reader-01` gửi lượt `scan-001` của thẻ `CARD-012` lúc `2026-11-17T01:07:00Z`, tương ứng 08:07 giờ Việt Nam. Lambda tra được nhân viên `NV012` và ca `SANG` bắt đầu lúc 08:00. Nếu thời gian cho phép là 5 phút, hạn đến đúng giờ là 08:05 và bản ghi được đánh dấu đi muộn. Mốc 5 phút dùng để minh họa quy tắc.
+## Xác thực Cognito và bảo vệ API (Tuần 3 - Issue #19)
+
+1. Quản trị viên mở trang dashboard qua `GET /admin` trên API Gateway (route này giữ `AuthorizationType = NONE` để trình duyệt tải được giao diện `admin/index.html` từ S3).
+2. Khi bấm **Đăng nhập**, `admin/index.html` sử dụng thư viện `oidc-client-ts` thực hiện luồng **Authorization Code + PKCE** với **Amazon Cognito** Hosted UI và nhận về token (ID/Access/Refresh token).
+3. Mọi yêu cầu gọi API dữ liệu (`GET /attendance`, `POST /reports/monthly`) từ dashboard đều gửi kèm header `Authorization: Bearer <token>` (với CORS cho phép `Content-Type, Authorization`).
+4. **API Gateway HTTP API** sử dụng **JWT Authorizer** (cấu hình `Issuer` từ Cognito User Pool và `Audience` là App Client ID) để xác thực chữ ký và hiệu lực token trước khi chuyển tiếp yêu cầu vào Lambda `admin_api`. Yêu cầu không có token hoặc token không hợp lệ bị từ chối ngay ở tầng API Gateway với mã `401 Unauthorized`.
 
 ## Tra cứu chấm công
 
-1. Quản trị viên chọn mã nhân viên và khoảng ngày trên trang quản trị. Trình duyệt gửi bộ lọc qua HTTPS đến API Gateway.
-2. API Gateway chuyển yêu cầu sang Lambda `admin_api`. Hàm truy vấn các bản ghi tương ứng trong DynamoDB và trả JSON qua API Gateway để trình duyệt hiển thị.
-3. Khi lọc `NV012` trong khoảng ngày có 17/11/2026, kết quả chứa lượt `scan-001` cùng ca `SANG` và trạng thái đi muộn trong ví dụ trên.
+1. Quản trị viên đã đăng nhập chọn tháng (`YYYY-MM`) trên trang quản trị; trình duyệt gửi yêu cầu `GET /attendance?month=YYYY-MM` kèm `Authorization: Bearer <token>` tới API Gateway.
+2. Sau khi JWT Authorizer xác thực thành công, API Gateway chuyển yêu cầu sang Lambda `admin_api` (`lambda/admin_api.py`). Hàm truy vấn `AttendanceRecords` theo `monthKey` và trả danh sách bản ghi JSON để giao diện hiển thị bảng, bộ lọc và thẻ thống kê.
 
 ## Tạo và tải báo cáo CSV
 
-1. Quản trị viên chọn tháng cần xuất trên trang quản trị. Trình duyệt gửi yêu cầu qua API Gateway, sau đó API Gateway gọi Lambda `monthly_report` với kỳ báo cáo đã chọn.
-2. Lambda đọc bản ghi chấm công trong tháng từ DynamoDB và tạo CSV. Ví dụ, báo cáo kỳ `2026-11` chứa lượt `scan-001` và được lưu tại `reports/2026-11.csv` trong bucket S3 riêng tư.
-3. Sau khi S3 xác nhận lưu thành công, Lambda tạo liên kết tải có thời hạn và trả về trang quản trị qua API Gateway. Quản trị viên dùng liên kết để tải CSV trực tiếp từ S3.
+1. Quản trị viên chọn tháng cần xuất và gửi `POST /reports/monthly` kèm JWT token qua API Gateway.
+2. API Gateway xác thực JWT rồi gọi `admin_api`, sau đó `admin_api` gọi Lambda `monthly_report` (`lambda/monthly_report.py`) với `monthKey` đã chọn.
+3. `monthly_report` đọc toàn bộ bản ghi của tháng từ `AttendanceRecords` và ghi tệp CSV 7 cột tại `reports/YYYY-MM/attendance.csv` trong bucket S3 riêng tư.
+4. `admin_api` tạo S3 presigned URL (hiệu lực 5 phút) trả về cho dashboard để quản trị viên xem trước hoặc tải tệp CSV trực tiếp từ S3.
 
 ## Thông báo qua Amazon SNS
 
-Trong thiết kế này, Lambda `monthly_report` gửi thông báo qua SNS khi S3 xác nhận đã lưu báo cáo thành công. Nội dung gồm kỳ báo cáo và tên tệp. SNS gửi email tới các địa chỉ quản trị viên đã xác nhận đăng ký chủ đề. Nếu lưu CSV thất bại, Lambda trả lỗi về trang quản trị và không gửi thông báo báo cáo đã sẵn sàng.
+- **Đang vận hành (`lambda/attendance.py`):** Khi ghi mới một bản ghi `LATE` thành công, hoặc khi phát hiện lượt quét trong ca dùng thẻ không tồn tại (`UNKNOWN_CREDENTIAL`) / thẻ bị khóa (`INACTIVE_CREDENTIAL`), Lambda gửi email cảnh báo tiếng Việt qua SNS topic cấu hình trong `LATE_ALERT_TOPIC_ARN` tới các địa chỉ quản trị viên đã xác nhận subscription.
+- **Hướng mở rộng (`lambda/monthly_report.py`):** Có thể bổ sung bước gửi SNS thông báo khi báo cáo CSV tháng được lưu thành công lên S3.
