@@ -1,0 +1,20 @@
+{
+  "checkedAt": "2026-12-28T02:36:59.463Z",
+  "account": "511321204334",
+  "learnerLab": {
+    "displayedUsage": "Used $0 of $50",
+    "state": "Ready",
+    "source": "Learner Lab UI",
+    "screenshot": "tv1-w4-03-lab-budget.jpg",
+    "note": "Displayed value only; do not treat as exact zero cost"
+  },
+  "costExplorer": {
+    "displayedTotal": "$0.01",
+    "dateRange": "2026-12-01 — 2026-12-28",
+    "granularity": "Monthly",
+    "groupBy": "Service",
+    "metric": "Unblended costs",
+    "screenshot": "tv1-w4-03-cost-explorer.jpg"
+  },
+  "mutations": "none"
+}
