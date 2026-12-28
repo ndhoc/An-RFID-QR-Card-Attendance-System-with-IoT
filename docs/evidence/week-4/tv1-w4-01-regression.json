@@ -1,0 +1,1099 @@
+{
+  "issue": 22,
+  "commit": "45d462378633b7f704bb53242df7770e20cb9fae",
+  "account": "511321204334",
+  "region": "us-east-1",
+  "startedAt": "2026-12-28T02:15:04.304584+00:00",
+  "sourceSha256": "c823321ac9aded9d2305e81f10bbe6fdede6298158bc27ab186e60188be62767",
+  "lambdaCodeSha256": "yZsakaY7euLx1urslC/vYC0+LCzkKYyQHPYYmGs3BPk=",
+  "sourceComparison": "equal after CRLF/LF normalization",
+  "holidayDates": "2027-01-01",
+  "confirmedEmailSubscriptions": 1,
+  "timeMode": "SIMULATED scannedAt; actual AWS ingestion time saved in logs",
+  "cases": [
+    {
+      "name": "before-morning",
+      "timeMode": "SIMULATED",
+      "transport": "MQTT to IoT Core",
+      "payload": {
+        "eventId": "w4-22-simulated-20261228T021500Z-before-morning",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "credentialType": "RFID",
+        "credentialId": "RFID-45678901",
+        "scannedAt": "2027-01-19T22:59:59Z"
+      },
+      "localTime": "2027-01-20T05:59:59+07:00",
+      "expected": "OUTSIDE_SHIFT",
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-20#MORNING"
+      },
+      "publishedAt": "2026-12-28T02:15:09.075637+00:00",
+      "outcomes": [
+        {
+          "eventId": "w4-22-simulated-20261228T021500Z-before-morning",
+          "deviceId": "rfid-qr-attendance-reader-01",
+          "requestId": "a3f85984-2eb0-4250-a326-e44417a35899",
+          "status": "OUTSIDE_SHIFT",
+          "message": "Scan is outside check-in hours",
+          "logTimestamp": 1798424108676
+        }
+      ],
+      "actual": "OUTSIDE_SHIFT",
+      "recordAfter": null,
+      "pass": true
+    },
+    {
+      "name": "morning-start",
+      "timeMode": "SIMULATED",
+      "transport": "MQTT to IoT Core",
+      "payload": {
+        "eventId": "w4-22-simulated-20261228T021500Z-morning-start",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "credentialType": "RFID",
+        "credentialId": "RFID-45678901",
+        "scannedAt": "2027-01-19T23:00:00Z"
+      },
+      "localTime": "2027-01-20T06:00:00+07:00",
+      "expected": "ON_TIME",
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-20#MORNING"
+      },
+      "publishedAt": "2026-12-28T02:15:18.424737+00:00",
+      "outcomes": [
+        {
+          "eventId": "w4-22-simulated-20261228T021500Z-morning-start",
+          "deviceId": "rfid-qr-attendance-reader-01",
+          "requestId": "85996817-b8f3-43c4-b2c9-78b379fc369a",
+          "status": "ON_TIME",
+          "monthKey": "2027-01",
+          "recordKey": "emp-004#2027-01-20#MORNING",
+          "shift": "MORNING",
+          "logTimestamp": 1798424120284
+        }
+      ],
+      "actual": "ON_TIME",
+      "recordAfter": {
+        "monthKey": "2027-01",
+        "eventId": "w4-22-simulated-20261228T021500Z-morning-start",
+        "status": "ON_TIME",
+        "scannedAt": "2027-01-19T23:00:00Z",
+        "credentialType": "RFID",
+        "note": "",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "checkIn": "2027-01-20T06:00:00+07:00",
+        "checkOut": null,
+        "shift": "MORNING",
+        "credentialId": "RFID-45678901",
+        "credentialKey": "emp-004",
+        "recordKey": "emp-004#2027-01-20#MORNING"
+      },
+      "pass": true
+    },
+    {
+      "name": "duplicate-five-seconds",
+      "timeMode": "SIMULATED",
+      "transport": "MQTT to IoT Core",
+      "payload": {
+        "eventId": "w4-22-simulated-20261228T021500Z-duplicate-five-seconds",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "credentialType": "QR",
+        "credentialId": "https://attendance.local/qr/emp-004",
+        "scannedAt": "2027-01-19T23:00:05Z"
+      },
+      "localTime": "2027-01-20T06:00:05+07:00",
+      "expected": "DUPLICATE",
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-20#MORNING"
+      },
+      "publishedAt": "2026-12-28T02:15:29.483770+00:00",
+      "outcomes": [
+        {
+          "eventId": "w4-22-simulated-20261228T021500Z-duplicate-five-seconds",
+          "deviceId": "rfid-qr-attendance-reader-01",
+          "requestId": "d293264e-3b7c-485c-a793-eeb0d57a7aa1",
+          "status": "DUPLICATE",
+          "recordKey": "emp-004#2027-01-20#MORNING",
+          "logTimestamp": 1798424129043
+        }
+      ],
+      "actual": "DUPLICATE",
+      "recordAfter": {
+        "monthKey": "2027-01",
+        "eventId": "w4-22-simulated-20261228T021500Z-morning-start",
+        "status": "ON_TIME",
+        "scannedAt": "2027-01-19T23:00:00Z",
+        "credentialType": "RFID",
+        "note": "",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "checkIn": "2027-01-20T06:00:00+07:00",
+        "checkOut": null,
+        "shift": "MORNING",
+        "credentialId": "RFID-45678901",
+        "credentialKey": "emp-004",
+        "recordKey": "emp-004#2027-01-20#MORNING"
+      },
+      "pass": true
+    },
+    {
+      "name": "morning-cutoff",
+      "timeMode": "SIMULATED",
+      "transport": "MQTT to IoT Core",
+      "payload": {
+        "eventId": "w4-22-simulated-20261228T021500Z-morning-cutoff",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "credentialType": "QR",
+        "credentialId": "https://attendance.local/qr/emp-004",
+        "scannedAt": "2027-01-21T00:05:00Z"
+      },
+      "localTime": "2027-01-21T07:05:00+07:00",
+      "expected": "ON_TIME",
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-21#MORNING"
+      },
+      "publishedAt": "2026-12-28T02:15:41.203863+00:00",
+      "outcomes": [
+        {
+          "eventId": "w4-22-simulated-20261228T021500Z-morning-cutoff",
+          "deviceId": "rfid-qr-attendance-reader-01",
+          "requestId": "da496536-520d-4b3b-b0f1-6b0973806f14",
+          "status": "ON_TIME",
+          "monthKey": "2027-01",
+          "recordKey": "emp-004#2027-01-21#MORNING",
+          "shift": "MORNING",
+          "logTimestamp": 1798424140662
+        }
+      ],
+      "actual": "ON_TIME",
+      "recordAfter": {
+        "monthKey": "2027-01",
+        "eventId": "w4-22-simulated-20261228T021500Z-morning-cutoff",
+        "status": "ON_TIME",
+        "scannedAt": "2027-01-21T00:05:00Z",
+        "credentialType": "QR",
+        "note": "",
+        "checkIn": "2027-01-21T07:05:00+07:00",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "checkOut": null,
+        "shift": "MORNING",
+        "credentialId": "https://attendance.local/qr/emp-004",
+        "credentialKey": "emp-004",
+        "recordKey": "emp-004#2027-01-21#MORNING"
+      },
+      "pass": true
+    },
+    {
+      "name": "morning-cutoff-plus-second",
+      "timeMode": "SIMULATED",
+      "transport": "MQTT to IoT Core",
+      "payload": {
+        "eventId": "w4-22-simulated-20261228T021500Z-morning-cutoff-plus-second",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "credentialType": "RFID",
+        "credentialId": "RFID-45678901",
+        "scannedAt": "2027-01-22T00:05:01Z"
+      },
+      "localTime": "2027-01-22T07:05:01+07:00",
+      "expected": "LATE",
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-22#MORNING"
+      },
+      "publishedAt": "2026-12-28T02:15:52.415630+00:00",
+      "outcomes": [
+        {
+          "eventId": "w4-22-simulated-20261228T021500Z-morning-cutoff-plus-second",
+          "deviceId": "rfid-qr-attendance-reader-01",
+          "requestId": "0f467d58-c35a-4543-8c9e-a0dc9ef24c17",
+          "status": "LATE",
+          "monthKey": "2027-01",
+          "recordKey": "emp-004#2027-01-22#MORNING",
+          "shift": "MORNING",
+          "notificationMessageId": "df9fde5d-9ef2-598f-8a57-bdf6566ab6f0",
+          "logTimestamp": 1798424152223
+        }
+      ],
+      "actual": "LATE",
+      "recordAfter": {
+        "monthKey": "2027-01",
+        "eventId": "w4-22-simulated-20261228T021500Z-morning-cutoff-plus-second",
+        "status": "LATE",
+        "scannedAt": "2027-01-22T00:05:01Z",
+        "credentialType": "RFID",
+        "note": "",
+        "checkIn": "2027-01-22T07:05:01+07:00",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "checkOut": null,
+        "shift": "MORNING",
+        "credentialId": "RFID-45678901",
+        "credentialKey": "emp-004",
+        "recordKey": "emp-004#2027-01-22#MORNING"
+      },
+      "pass": true
+    },
+    {
+      "name": "morning-late",
+      "timeMode": "SIMULATED",
+      "transport": "MQTT to IoT Core",
+      "payload": {
+        "eventId": "w4-22-simulated-20261228T021500Z-morning-late",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "credentialType": "QR",
+        "credentialId": "https://attendance.local/qr/emp-004",
+        "scannedAt": "2027-01-23T00:06:00Z"
+      },
+      "localTime": "2027-01-23T07:06:00+07:00",
+      "expected": "LATE",
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-23#MORNING"
+      },
+      "publishedAt": "2026-12-28T02:16:04.914555+00:00",
+      "outcomes": [
+        {
+          "eventId": "w4-22-simulated-20261228T021500Z-morning-late",
+          "deviceId": "rfid-qr-attendance-reader-01",
+          "requestId": "c19d7c5a-41f1-43c0-9381-9d3d1436d9a1",
+          "status": "LATE",
+          "monthKey": "2027-01",
+          "recordKey": "emp-004#2027-01-23#MORNING",
+          "shift": "MORNING",
+          "notificationMessageId": "d146eea4-ac7f-5bfd-ba17-8d0f64db811e",
+          "logTimestamp": 1798424164603
+        }
+      ],
+      "actual": "LATE",
+      "recordAfter": {
+        "monthKey": "2027-01",
+        "eventId": "w4-22-simulated-20261228T021500Z-morning-late",
+        "status": "LATE",
+        "scannedAt": "2027-01-23T00:06:00Z",
+        "credentialType": "QR",
+        "note": "",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "checkIn": "2027-01-23T07:06:00+07:00",
+        "checkOut": null,
+        "shift": "MORNING",
+        "credentialId": "https://attendance.local/qr/emp-004",
+        "credentialKey": "emp-004",
+        "recordKey": "emp-004#2027-01-23#MORNING"
+      },
+      "pass": true
+    },
+    {
+      "name": "morning-end",
+      "timeMode": "SIMULATED",
+      "transport": "MQTT to IoT Core",
+      "payload": {
+        "eventId": "w4-22-simulated-20261228T021500Z-morning-end",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "credentialType": "RFID",
+        "credentialId": "RFID-45678901",
+        "scannedAt": "2027-01-20T04:00:00Z"
+      },
+      "localTime": "2027-01-20T11:00:00+07:00",
+      "expected": "OUTSIDE_SHIFT",
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-20#MORNING"
+      },
+      "publishedAt": "2026-12-28T02:16:16.078706+00:00",
+      "outcomes": [
+        {
+          "eventId": "w4-22-simulated-20261228T021500Z-morning-end",
+          "deviceId": "rfid-qr-attendance-reader-01",
+          "requestId": "5868a064-b6c7-4578-a580-f76fa1f9d840",
+          "status": "OUTSIDE_SHIFT",
+          "message": "Scan is outside check-in hours",
+          "logTimestamp": 1798424175173
+        }
+      ],
+      "actual": "OUTSIDE_SHIFT",
+      "recordAfter": {
+        "monthKey": "2027-01",
+        "eventId": "w4-22-simulated-20261228T021500Z-morning-start",
+        "status": "ON_TIME",
+        "scannedAt": "2027-01-19T23:00:00Z",
+        "credentialType": "RFID",
+        "note": "",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "checkIn": "2027-01-20T06:00:00+07:00",
+        "checkOut": null,
+        "shift": "MORNING",
+        "credentialId": "RFID-45678901",
+        "credentialKey": "emp-004",
+        "recordKey": "emp-004#2027-01-20#MORNING"
+      },
+      "pass": true
+    },
+    {
+      "name": "before-afternoon",
+      "timeMode": "SIMULATED",
+      "transport": "MQTT to IoT Core",
+      "payload": {
+        "eventId": "w4-22-simulated-20261228T021500Z-before-afternoon",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "credentialType": "RFID",
+        "credentialId": "RFID-45678901",
+        "scannedAt": "2027-01-20T04:59:59Z"
+      },
+      "localTime": "2027-01-20T11:59:59+07:00",
+      "expected": "OUTSIDE_SHIFT",
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-20#MORNING"
+      },
+      "publishedAt": "2026-12-28T02:16:27.848486+00:00",
+      "outcomes": [
+        {
+          "eventId": "w4-22-simulated-20261228T021500Z-before-afternoon",
+          "deviceId": "rfid-qr-attendance-reader-01",
+          "requestId": "869c0bc9-bc73-495a-b5db-a44172530bdb",
+          "status": "OUTSIDE_SHIFT",
+          "message": "Scan is outside check-in hours",
+          "logTimestamp": 1798424186943
+        }
+      ],
+      "actual": "OUTSIDE_SHIFT",
+      "recordAfter": {
+        "monthKey": "2027-01",
+        "eventId": "w4-22-simulated-20261228T021500Z-morning-start",
+        "status": "ON_TIME",
+        "scannedAt": "2027-01-19T23:00:00Z",
+        "credentialType": "RFID",
+        "note": "",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "checkIn": "2027-01-20T06:00:00+07:00",
+        "checkOut": null,
+        "shift": "MORNING",
+        "credentialId": "RFID-45678901",
+        "credentialKey": "emp-004",
+        "recordKey": "emp-004#2027-01-20#MORNING"
+      },
+      "pass": true
+    },
+    {
+      "name": "afternoon-start",
+      "timeMode": "SIMULATED",
+      "transport": "MQTT to IoT Core",
+      "payload": {
+        "eventId": "w4-22-simulated-20261228T021500Z-afternoon-start",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "credentialType": "QR",
+        "credentialId": "https://attendance.local/qr/emp-004",
+        "scannedAt": "2027-01-20T05:00:00Z"
+      },
+      "localTime": "2027-01-20T12:00:00+07:00",
+      "expected": "ON_TIME",
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-20#AFTERNOON"
+      },
+      "publishedAt": "2026-12-28T02:16:40.139927+00:00",
+      "outcomes": [
+        {
+          "eventId": "w4-22-simulated-20261228T021500Z-afternoon-start",
+          "deviceId": "rfid-qr-attendance-reader-01",
+          "requestId": "6e74c978-fb02-4456-bc23-8bcc327c8ed2",
+          "status": "ON_TIME",
+          "monthKey": "2027-01",
+          "recordKey": "emp-004#2027-01-20#AFTERNOON",
+          "shift": "AFTERNOON",
+          "logTimestamp": 1798424199524
+        }
+      ],
+      "actual": "ON_TIME",
+      "recordAfter": {
+        "monthKey": "2027-01",
+        "eventId": "w4-22-simulated-20261228T021500Z-afternoon-start",
+        "status": "ON_TIME",
+        "scannedAt": "2027-01-20T05:00:00Z",
+        "credentialType": "QR",
+        "note": "",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "checkIn": "2027-01-20T12:00:00+07:00",
+        "checkOut": null,
+        "shift": "AFTERNOON",
+        "credentialId": "https://attendance.local/qr/emp-004",
+        "credentialKey": "emp-004",
+        "recordKey": "emp-004#2027-01-20#AFTERNOON"
+      },
+      "pass": true
+    },
+    {
+      "name": "afternoon-cutoff",
+      "timeMode": "SIMULATED",
+      "transport": "MQTT to IoT Core",
+      "payload": {
+        "eventId": "w4-22-simulated-20261228T021500Z-afternoon-cutoff",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "credentialType": "RFID",
+        "credentialId": "RFID-45678901",
+        "scannedAt": "2027-01-21T06:05:00Z"
+      },
+      "localTime": "2027-01-21T13:05:00+07:00",
+      "expected": "ON_TIME",
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-21#AFTERNOON"
+      },
+      "publishedAt": "2026-12-28T02:16:51.915005+00:00",
+      "outcomes": [
+        {
+          "eventId": "w4-22-simulated-20261228T021500Z-afternoon-cutoff",
+          "deviceId": "rfid-qr-attendance-reader-01",
+          "requestId": "5e686df0-8c32-41e2-b716-b03b8fea540d",
+          "status": "ON_TIME",
+          "monthKey": "2027-01",
+          "recordKey": "emp-004#2027-01-21#AFTERNOON",
+          "shift": "AFTERNOON",
+          "logTimestamp": 1798424211324
+        }
+      ],
+      "actual": "ON_TIME",
+      "recordAfter": {
+        "monthKey": "2027-01",
+        "eventId": "w4-22-simulated-20261228T021500Z-afternoon-cutoff",
+        "status": "ON_TIME",
+        "scannedAt": "2027-01-21T06:05:00Z",
+        "credentialType": "RFID",
+        "note": "",
+        "checkIn": "2027-01-21T13:05:00+07:00",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "checkOut": null,
+        "shift": "AFTERNOON",
+        "credentialId": "RFID-45678901",
+        "credentialKey": "emp-004",
+        "recordKey": "emp-004#2027-01-21#AFTERNOON"
+      },
+      "pass": true
+    },
+    {
+      "name": "afternoon-cutoff-plus-second",
+      "timeMode": "SIMULATED",
+      "transport": "MQTT to IoT Core",
+      "payload": {
+        "eventId": "w4-22-simulated-20261228T021500Z-afternoon-cutoff-plus-second",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "credentialType": "QR",
+        "credentialId": "https://attendance.local/qr/emp-004",
+        "scannedAt": "2027-01-22T06:05:01Z"
+      },
+      "localTime": "2027-01-22T13:05:01+07:00",
+      "expected": "LATE",
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-22#AFTERNOON"
+      },
+      "publishedAt": "2026-12-28T02:17:04.203360+00:00",
+      "outcomes": [
+        {
+          "eventId": "w4-22-simulated-20261228T021500Z-afternoon-cutoff-plus-second",
+          "deviceId": "rfid-qr-attendance-reader-01",
+          "requestId": "e7b45c0c-3e84-457a-8b04-a1a4d95b5afe",
+          "status": "LATE",
+          "monthKey": "2027-01",
+          "recordKey": "emp-004#2027-01-22#AFTERNOON",
+          "shift": "AFTERNOON",
+          "notificationMessageId": "d6a0c7a2-cbae-58aa-96f9-a409037108ee",
+          "logTimestamp": 1798424223869
+        }
+      ],
+      "actual": "LATE",
+      "recordAfter": {
+        "monthKey": "2027-01",
+        "eventId": "w4-22-simulated-20261228T021500Z-afternoon-cutoff-plus-second",
+        "status": "LATE",
+        "scannedAt": "2027-01-22T06:05:01Z",
+        "credentialType": "QR",
+        "note": "",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "checkIn": "2027-01-22T13:05:01+07:00",
+        "checkOut": null,
+        "shift": "AFTERNOON",
+        "credentialId": "https://attendance.local/qr/emp-004",
+        "credentialKey": "emp-004",
+        "recordKey": "emp-004#2027-01-22#AFTERNOON"
+      },
+      "pass": true
+    },
+    {
+      "name": "afternoon-late",
+      "timeMode": "SIMULATED",
+      "transport": "MQTT to IoT Core",
+      "payload": {
+        "eventId": "w4-22-simulated-20261228T021500Z-afternoon-late",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "credentialType": "RFID",
+        "credentialId": "RFID-45678901",
+        "scannedAt": "2027-01-23T06:06:00Z"
+      },
+      "localTime": "2027-01-23T13:06:00+07:00",
+      "expected": "LATE",
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-23#AFTERNOON"
+      },
+      "publishedAt": "2026-12-28T02:17:16.465381+00:00",
+      "outcomes": [
+        {
+          "eventId": "w4-22-simulated-20261228T021500Z-afternoon-late",
+          "deviceId": "rfid-qr-attendance-reader-01",
+          "requestId": "09d0aceb-92a3-4386-ad82-7463310376a0",
+          "status": "LATE",
+          "monthKey": "2027-01",
+          "recordKey": "emp-004#2027-01-23#AFTERNOON",
+          "shift": "AFTERNOON",
+          "notificationMessageId": "59a9ad9b-63da-5085-8ed9-ce30ab362ee2",
+          "logTimestamp": 1798424236244
+        }
+      ],
+      "actual": "LATE",
+      "recordAfter": {
+        "monthKey": "2027-01",
+        "eventId": "w4-22-simulated-20261228T021500Z-afternoon-late",
+        "status": "LATE",
+        "scannedAt": "2027-01-23T06:06:00Z",
+        "credentialType": "RFID",
+        "note": "",
+        "checkIn": "2027-01-23T13:06:00+07:00",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "checkOut": null,
+        "shift": "AFTERNOON",
+        "credentialId": "RFID-45678901",
+        "credentialKey": "emp-004",
+        "recordKey": "emp-004#2027-01-23#AFTERNOON"
+      },
+      "pass": true
+    },
+    {
+      "name": "afternoon-end",
+      "timeMode": "SIMULATED",
+      "transport": "MQTT to IoT Core",
+      "payload": {
+        "eventId": "w4-22-simulated-20261228T021500Z-afternoon-end",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "credentialType": "RFID",
+        "credentialId": "RFID-45678901",
+        "scannedAt": "2027-01-20T10:00:00Z"
+      },
+      "localTime": "2027-01-20T17:00:00+07:00",
+      "expected": "OUTSIDE_SHIFT",
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-20#AFTERNOON"
+      },
+      "publishedAt": "2026-12-28T02:17:28.267608+00:00",
+      "outcomes": [
+        {
+          "eventId": "w4-22-simulated-20261228T021500Z-afternoon-end",
+          "deviceId": "rfid-qr-attendance-reader-01",
+          "requestId": "64f7221a-5d5e-4ecb-b021-f08ce173ce42",
+          "status": "OUTSIDE_SHIFT",
+          "message": "Scan is outside check-in hours",
+          "logTimestamp": 1798424247339
+        }
+      ],
+      "actual": "OUTSIDE_SHIFT",
+      "recordAfter": {
+        "monthKey": "2027-01",
+        "eventId": "w4-22-simulated-20261228T021500Z-afternoon-start",
+        "status": "ON_TIME",
+        "scannedAt": "2027-01-20T05:00:00Z",
+        "credentialType": "QR",
+        "note": "",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "checkIn": "2027-01-20T12:00:00+07:00",
+        "checkOut": null,
+        "shift": "AFTERNOON",
+        "credentialId": "https://attendance.local/qr/emp-004",
+        "credentialKey": "emp-004",
+        "recordKey": "emp-004#2027-01-20#AFTERNOON"
+      },
+      "pass": true
+    },
+    {
+      "name": "missing-field",
+      "timeMode": "SIMULATED",
+      "transport": "MQTT to IoT Core",
+      "payload": {
+        "eventId": "w4-22-simulated-20261228T021500Z-missing-field",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "credentialType": "RFID",
+        "scannedAt": "2027-01-24T00:00:00Z"
+      },
+      "localTime": "2027-01-24T07:00:00+07:00",
+      "expected": "INVALID_PAYLOAD",
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-24#MORNING"
+      },
+      "publishedAt": "2026-12-28T02:17:40.192766+00:00",
+      "outcomes": [
+        {
+          "eventId": "w4-22-simulated-20261228T021500Z-missing-field",
+          "deviceId": "rfid-qr-attendance-reader-01",
+          "requestId": "1d6cfc7b-2c46-4062-9629-65a7dcb8f70e",
+          "status": "INVALID_PAYLOAD",
+          "message": "Missing or invalid field: credentialId",
+          "logTimestamp": 1798424259311
+        }
+      ],
+      "actual": "INVALID_PAYLOAD",
+      "recordAfter": null,
+      "pass": true
+    },
+    {
+      "name": "holiday-on-time",
+      "timeMode": "SIMULATED",
+      "transport": "MQTT to IoT Core",
+      "payload": {
+        "eventId": "w4-22-simulated-20261228T021500Z-holiday-on-time",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "credentialType": "RFID",
+        "credentialId": "RFID-45678901",
+        "scannedAt": "2027-01-01T00:00:00Z"
+      },
+      "localTime": "2027-01-01T07:00:00+07:00",
+      "expected": "HOLIDAY",
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-01#MORNING"
+      },
+      "publishedAt": "2026-12-28T02:17:52.120964+00:00",
+      "outcomes": [
+        {
+          "eventId": "w4-22-simulated-20261228T021500Z-holiday-on-time",
+          "deviceId": "rfid-qr-attendance-reader-01",
+          "requestId": "15c297a4-34a0-463c-8e5d-ca0643d5af52",
+          "status": "HOLIDAY",
+          "message": "Scan occurred on a configured holiday; attendance was not recorded",
+          "monthKey": "2027-01",
+          "shift": "MORNING",
+          "logTimestamp": 1798424271925
+        }
+      ],
+      "actual": "HOLIDAY",
+      "recordAfter": null,
+      "pass": true
+    },
+    {
+      "name": "holiday-late",
+      "timeMode": "SIMULATED",
+      "transport": "MQTT to IoT Core",
+      "payload": {
+        "eventId": "w4-22-simulated-20261228T021500Z-holiday-late",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "credentialType": "QR",
+        "credentialId": "https://attendance.local/qr/emp-004",
+        "scannedAt": "2027-01-01T06:06:00Z"
+      },
+      "localTime": "2027-01-01T13:06:00+07:00",
+      "expected": "HOLIDAY",
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-01#AFTERNOON"
+      },
+      "publishedAt": "2026-12-28T02:18:03.347775+00:00",
+      "outcomes": [
+        {
+          "eventId": "w4-22-simulated-20261228T021500Z-holiday-late",
+          "deviceId": "rfid-qr-attendance-reader-01",
+          "requestId": "1939178b-cb67-4b39-b181-787cddaa6394",
+          "status": "HOLIDAY",
+          "message": "Scan occurred on a configured holiday; attendance was not recorded",
+          "monthKey": "2027-01",
+          "shift": "AFTERNOON",
+          "logTimestamp": 1798424282705
+        }
+      ],
+      "actual": "HOLIDAY",
+      "recordAfter": null,
+      "pass": true
+    },
+    {
+      "name": "year-rollover",
+      "timeMode": "SIMULATED",
+      "transport": "MQTT to IoT Core",
+      "payload": {
+        "eventId": "w4-22-simulated-20261228T021500Z-year-rollover",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "credentialType": "RFID",
+        "credentialId": "RFID-45678901",
+        "scannedAt": "2026-12-31T23:05:00Z"
+      },
+      "localTime": "2027-01-01T06:05:00+07:00",
+      "expected": "HOLIDAY",
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-01#MORNING"
+      },
+      "publishedAt": "2026-12-28T02:18:15.675331+00:00",
+      "outcomes": [
+        {
+          "eventId": "w4-22-simulated-20261228T021500Z-year-rollover",
+          "deviceId": "rfid-qr-attendance-reader-01",
+          "requestId": "58d32d05-032b-46f3-9c64-c6bc4cbc2bcf",
+          "status": "HOLIDAY",
+          "message": "Scan occurred on a configured holiday; attendance was not recorded",
+          "monthKey": "2027-01",
+          "shift": "MORNING",
+          "logTimestamp": 1798424295049
+        }
+      ],
+      "actual": "HOLIDAY",
+      "recordAfter": null,
+      "pass": true
+    },
+    {
+      "name": "month-rollover",
+      "timeMode": "SIMULATED",
+      "transport": "MQTT to IoT Core",
+      "payload": {
+        "eventId": "w4-22-simulated-20261228T021500Z-month-rollover",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "credentialType": "QR",
+        "credentialId": "https://attendance.local/qr/emp-004",
+        "scannedAt": "2027-02-28T23:05:00Z"
+      },
+      "localTime": "2027-03-01T06:05:00+07:00",
+      "expected": "ON_TIME",
+      "key": {
+        "monthKey": "2027-03",
+        "recordKey": "emp-004#2027-03-01#MORNING"
+      },
+      "publishedAt": "2026-12-28T02:18:27.963609+00:00",
+      "outcomes": [
+        {
+          "eventId": "w4-22-simulated-20261228T021500Z-month-rollover",
+          "deviceId": "rfid-qr-attendance-reader-01",
+          "requestId": "d3dc0ec7-236c-4604-b321-ccc3bf74795b",
+          "status": "ON_TIME",
+          "monthKey": "2027-03",
+          "recordKey": "emp-004#2027-03-01#MORNING",
+          "shift": "MORNING",
+          "logTimestamp": 1798424307405
+        }
+      ],
+      "actual": "ON_TIME",
+      "recordAfter": {
+        "monthKey": "2027-03",
+        "eventId": "w4-22-simulated-20261228T021500Z-month-rollover",
+        "status": "ON_TIME",
+        "scannedAt": "2027-02-28T23:05:00Z",
+        "credentialType": "QR",
+        "note": "",
+        "checkIn": "2027-03-01T06:05:00+07:00",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "checkOut": null,
+        "shift": "MORNING",
+        "credentialId": "https://attendance.local/qr/emp-004",
+        "credentialKey": "emp-004",
+        "recordKey": "emp-004#2027-03-01#MORNING"
+      },
+      "pass": true
+    }
+  ],
+  "before": [
+    {
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-20#MORNING"
+      },
+      "item": null
+    },
+    {
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-21#MORNING"
+      },
+      "item": null
+    },
+    {
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-22#MORNING"
+      },
+      "item": null
+    },
+    {
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-23#MORNING"
+      },
+      "item": null
+    },
+    {
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-20#AFTERNOON"
+      },
+      "item": null
+    },
+    {
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-21#AFTERNOON"
+      },
+      "item": null
+    },
+    {
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-22#AFTERNOON"
+      },
+      "item": null
+    },
+    {
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-23#AFTERNOON"
+      },
+      "item": null
+    },
+    {
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-24#MORNING"
+      },
+      "item": null
+    },
+    {
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-01#MORNING"
+      },
+      "item": null
+    },
+    {
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-01#AFTERNOON"
+      },
+      "item": null
+    },
+    {
+      "key": {
+        "monthKey": "2027-03",
+        "recordKey": "emp-004#2027-03-01#MORNING"
+      },
+      "item": null
+    }
+  ],
+  "finishedAt": "2026-12-28T02:18:39.498688+00:00",
+  "after": [
+    {
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-20#MORNING"
+      },
+      "item": {
+        "monthKey": "2027-01",
+        "eventId": "w4-22-simulated-20261228T021500Z-morning-start",
+        "status": "ON_TIME",
+        "scannedAt": "2027-01-19T23:00:00Z",
+        "credentialType": "RFID",
+        "note": "",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "checkIn": "2027-01-20T06:00:00+07:00",
+        "checkOut": null,
+        "shift": "MORNING",
+        "credentialId": "RFID-45678901",
+        "credentialKey": "emp-004",
+        "recordKey": "emp-004#2027-01-20#MORNING"
+      }
+    },
+    {
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-21#MORNING"
+      },
+      "item": {
+        "monthKey": "2027-01",
+        "eventId": "w4-22-simulated-20261228T021500Z-morning-cutoff",
+        "status": "ON_TIME",
+        "scannedAt": "2027-01-21T00:05:00Z",
+        "credentialType": "QR",
+        "note": "",
+        "checkIn": "2027-01-21T07:05:00+07:00",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "checkOut": null,
+        "shift": "MORNING",
+        "credentialId": "https://attendance.local/qr/emp-004",
+        "credentialKey": "emp-004",
+        "recordKey": "emp-004#2027-01-21#MORNING"
+      }
+    },
+    {
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-22#MORNING"
+      },
+      "item": {
+        "monthKey": "2027-01",
+        "eventId": "w4-22-simulated-20261228T021500Z-morning-cutoff-plus-second",
+        "status": "LATE",
+        "scannedAt": "2027-01-22T00:05:01Z",
+        "credentialType": "RFID",
+        "note": "",
+        "checkIn": "2027-01-22T07:05:01+07:00",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "checkOut": null,
+        "shift": "MORNING",
+        "credentialId": "RFID-45678901",
+        "credentialKey": "emp-004",
+        "recordKey": "emp-004#2027-01-22#MORNING"
+      }
+    },
+    {
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-23#MORNING"
+      },
+      "item": {
+        "monthKey": "2027-01",
+        "eventId": "w4-22-simulated-20261228T021500Z-morning-late",
+        "status": "LATE",
+        "scannedAt": "2027-01-23T00:06:00Z",
+        "credentialType": "QR",
+        "note": "",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "checkIn": "2027-01-23T07:06:00+07:00",
+        "checkOut": null,
+        "shift": "MORNING",
+        "credentialId": "https://attendance.local/qr/emp-004",
+        "credentialKey": "emp-004",
+        "recordKey": "emp-004#2027-01-23#MORNING"
+      }
+    },
+    {
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-20#AFTERNOON"
+      },
+      "item": {
+        "monthKey": "2027-01",
+        "eventId": "w4-22-simulated-20261228T021500Z-afternoon-start",
+        "status": "ON_TIME",
+        "scannedAt": "2027-01-20T05:00:00Z",
+        "credentialType": "QR",
+        "note": "",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "checkIn": "2027-01-20T12:00:00+07:00",
+        "checkOut": null,
+        "shift": "AFTERNOON",
+        "credentialId": "https://attendance.local/qr/emp-004",
+        "credentialKey": "emp-004",
+        "recordKey": "emp-004#2027-01-20#AFTERNOON"
+      }
+    },
+    {
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-21#AFTERNOON"
+      },
+      "item": {
+        "monthKey": "2027-01",
+        "eventId": "w4-22-simulated-20261228T021500Z-afternoon-cutoff",
+        "status": "ON_TIME",
+        "scannedAt": "2027-01-21T06:05:00Z",
+        "credentialType": "RFID",
+        "note": "",
+        "checkIn": "2027-01-21T13:05:00+07:00",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "checkOut": null,
+        "shift": "AFTERNOON",
+        "credentialId": "RFID-45678901",
+        "credentialKey": "emp-004",
+        "recordKey": "emp-004#2027-01-21#AFTERNOON"
+      }
+    },
+    {
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-22#AFTERNOON"
+      },
+      "item": {
+        "monthKey": "2027-01",
+        "eventId": "w4-22-simulated-20261228T021500Z-afternoon-cutoff-plus-second",
+        "status": "LATE",
+        "scannedAt": "2027-01-22T06:05:01Z",
+        "credentialType": "QR",
+        "note": "",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "checkIn": "2027-01-22T13:05:01+07:00",
+        "checkOut": null,
+        "shift": "AFTERNOON",
+        "credentialId": "https://attendance.local/qr/emp-004",
+        "credentialKey": "emp-004",
+        "recordKey": "emp-004#2027-01-22#AFTERNOON"
+      }
+    },
+    {
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-23#AFTERNOON"
+      },
+      "item": {
+        "monthKey": "2027-01",
+        "eventId": "w4-22-simulated-20261228T021500Z-afternoon-late",
+        "status": "LATE",
+        "scannedAt": "2027-01-23T06:06:00Z",
+        "credentialType": "RFID",
+        "note": "",
+        "checkIn": "2027-01-23T13:06:00+07:00",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "checkOut": null,
+        "shift": "AFTERNOON",
+        "credentialId": "RFID-45678901",
+        "credentialKey": "emp-004",
+        "recordKey": "emp-004#2027-01-23#AFTERNOON"
+      }
+    },
+    {
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-24#MORNING"
+      },
+      "item": null
+    },
+    {
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-01#MORNING"
+      },
+      "item": null
+    },
+    {
+      "key": {
+        "monthKey": "2027-01",
+        "recordKey": "emp-004#2027-01-01#AFTERNOON"
+      },
+      "item": null
+    },
+    {
+      "key": {
+        "monthKey": "2027-03",
+        "recordKey": "emp-004#2027-03-01#MORNING"
+      },
+      "item": {
+        "monthKey": "2027-03",
+        "eventId": "w4-22-simulated-20261228T021500Z-month-rollover",
+        "status": "ON_TIME",
+        "scannedAt": "2027-02-28T23:05:00Z",
+        "credentialType": "QR",
+        "note": "",
+        "checkIn": "2027-03-01T06:05:00+07:00",
+        "deviceId": "rfid-qr-attendance-reader-01",
+        "checkOut": null,
+        "shift": "MORNING",
+        "credentialId": "https://attendance.local/qr/emp-004",
+        "credentialKey": "emp-004",
+        "recordKey": "emp-004#2027-03-01#MORNING"
+      }
+    }
+  ]
+}
