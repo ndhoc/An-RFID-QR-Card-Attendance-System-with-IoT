@@ -1,0 +1,19 @@
+{
+  "sourceCommit": "45d4623",
+  "source": "tv1-w4-07-aws-results.json",
+  "checkedAt": "2026-12-28T02:17:18.989040+00:00",
+  "checks": [
+    {
+      "recordKey": "emp-001#2026-12-28#MORNING",
+      "eventIdMatches": true,
+      "checkInMatches": true,
+      "statusMatches": true
+    },
+    {
+      "recordKey": "emp-002#2026-12-28#MORNING",
+      "eventIdMatches": true,
+      "checkInMatches": true,
+      "statusMatches": true
+    }
+  ]
+}

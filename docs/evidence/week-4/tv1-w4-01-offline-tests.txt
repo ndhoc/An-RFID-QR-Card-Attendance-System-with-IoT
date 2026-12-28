@@ -1,0 +1,8 @@
+Issue #22 — offline regression
+Date: 2026-12-28 (UTC+7)
+Commit: 45d4623 (developing baseline; branch test/22-attendance-regression)
+Command: .venv/Scripts/python.exe -m pytest tests -q -p no:cacheprovider --basetemp tmp/pytest-w4-22-20261228 -rA
+Observed final pytest summary: 51 passed, 19 subtests passed in 6.36s
+Scope: entire tests/ directory, including attendance, admin deployment, local reader, monthly report.
+AWS calls in offline tests use mocks. Live MQTT results are recorded separately in tv1-w4-01-regression.json.
+This file summarizes the observed tool output; it is not a verbatim pytest console transcript.

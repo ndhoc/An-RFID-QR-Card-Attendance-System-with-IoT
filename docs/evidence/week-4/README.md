@@ -1,4 +1,10 @@
-# #73 — Minh chứng kiểm thử đầu đọc cục bộ tuần 4
+# Minh chứng tuần 4
+
+## W4-01 — Kiểm thử hồi quy (#22)
+
+[Ma trận expected/actual và kết quả](tv1-w4-01-test-results.md) phân biệt 18 ca MQTT có thời gian mô phỏng với 6 lượt giờ thật dùng lại từ #73. [JSON AWS](tv1-w4-01-regression.json) lưu eventId, Request ID, thời gian gửi thật, log Lambda và trạng thái DynamoDB trước/sau. [Kiểm thử offline](tv1-w4-01-offline-tests.txt) và [kiểm tra lại dữ liệu #73](tv1-w4-01-reused-evidence.json) được lưu riêng.
+
+## W4-07 — Trang điểm danh local (#73)
 
 **Kiểm thử lại trong ca ngày 28/12** · [6 lượt quét theo giờ thật, ảnh giao diện và log AWS tại commit 58a9b61](tv1-w4-07-test-results.md).
 
