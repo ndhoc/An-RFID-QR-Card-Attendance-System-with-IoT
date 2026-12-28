@@ -1,0 +1,81 @@
+{
+  "account": "511321204334",
+  "region": "us-east-1",
+  "source": "CloudWatch and DynamoDB, live timestamps",
+  "before": [],
+  "after": [
+    {
+      "eventId": "8b490da7-e1c7-47db-b08c-b3af324b2f22",
+      "recordKey": "emp-001#2026-12-28#MORNING",
+      "checkIn": "2026-12-28T08:46:49+07:00",
+      "status": "LATE",
+      "credentialType": "RFID"
+    },
+    {
+      "eventId": "a284c590-30e4-4b03-b0c4-394cbc39ea14",
+      "recordKey": "emp-002#2026-12-28#MORNING",
+      "checkIn": "2026-12-28T08:46:56+07:00",
+      "status": "LATE",
+      "credentialType": "QR"
+    }
+  ],
+  "lambdaResults": [
+    {
+      "eventId": "8b490da7-e1c7-47db-b08c-b3af324b2f22",
+      "deviceId": "rfid-qr-attendance-reader-01",
+      "requestId": "add2fea1-692a-403a-ba3d-f706d2aa7501",
+      "status": "LATE",
+      "monthKey": "2026-12",
+      "recordKey": "emp-001#2026-12-28#MORNING",
+      "shift": "MORNING",
+      "notificationMessageId": "af1043f5-5d7a-5ccf-b737-205e9cb7d6d6",
+      "ts": 1798422413274
+    },
+    {
+      "eventId": "1700f34f-bbea-426e-aab1-a92dad44a5ee",
+      "deviceId": "rfid-qr-attendance-reader-01",
+      "requestId": "200930f3-5f83-4ec2-b72f-323de137d85d",
+      "status": "DUPLICATE",
+      "recordKey": "emp-001#2026-12-28#MORNING",
+      "ts": 1798422415512
+    },
+    {
+      "eventId": "a284c590-30e4-4b03-b0c4-394cbc39ea14",
+      "deviceId": "rfid-qr-attendance-reader-01",
+      "requestId": "4390bf0c-acf7-44e9-8549-7136c9823ee5",
+      "status": "LATE",
+      "monthKey": "2026-12",
+      "recordKey": "emp-002#2026-12-28#MORNING",
+      "shift": "MORNING",
+      "notificationMessageId": "9e52e93a-0ba0-5729-9c77-8a91ca716fd4",
+      "ts": 1798422417875
+    },
+    {
+      "eventId": "2dc32d56-95cb-4f79-9bfe-36927a7804d6",
+      "deviceId": "rfid-qr-attendance-reader-01",
+      "requestId": "cbc4b8fe-ed24-475b-a211-91b8b8a227c4",
+      "status": "INACTIVE_CREDENTIAL",
+      "message": "Credential is inactive",
+      "notificationMessageId": "4aa6ee95-f763-5157-9fb4-8d3e36b015c3",
+      "ts": 1798422419914
+    },
+    {
+      "eventId": "05505795-5f95-45a0-b39f-260a39c7e66e",
+      "deviceId": "rfid-qr-attendance-reader-01",
+      "requestId": "f31d6216-336e-4cf2-898c-3125d0de85d3",
+      "status": "UNKNOWN_CREDENTIAL",
+      "message": "Scan code was not found",
+      "notificationMessageId": "69564283-0287-58d8-aa4e-2128c352d988",
+      "ts": 1798422421883
+    },
+    {
+      "eventId": "5ab5d3d3-35ba-42d1-a5e6-95dd6ab72a69",
+      "deviceId": "rfid-qr-attendance-reader-01",
+      "requestId": "76e0d323-22ca-4aee-991e-1ad24ffadc49",
+      "status": "DUPLICATE",
+      "recordKey": "emp-001#2026-12-28#MORNING",
+      "ts": 1798422433412
+    }
+  ],
+  "checkedAt": "2026-12-28T01:47:29.105720+00:00"
+}
