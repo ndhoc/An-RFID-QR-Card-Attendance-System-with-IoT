@@ -1,5 +1,20 @@
 # Minh chứng tuần 4
 
+## W4-03 — Chi phí, sao lưu và kế hoạch dọn tài nguyên (#24)
+
+Kiểm tra ngày 28/12/2026 trên Lab chính TV1. Không thay đổi hoặc xóa tài nguyên, việc dọn sau video và báo cáo do TV1 tự thực hiện. [Tài liệu chi phí và trạng thái giữ tài nguyên](../../cost-cleanup.md) ghi số liệu chi phí, thời điểm kiểm tra, tài nguyên giữ lại và phần việc còn lại sau demo.
+
+| Minh chứng | Tệp |
+|---|---|
+| Tài nguyên, Cognito/App Client/domain, JWT authorizer, cấu hình và Cost Explorer API | [JSON kiểm kê](tv1-w4-03-inventory.json) |
+| Nội dung DynamoDB và các CSV S3 hiện có | [Bản sao dữ liệu](tv1-w4-03-data-snapshot.json) |
+| Số liệu và thời điểm đọc giao diện | [Quan sát Console](tv1-w4-03-console-observations.json) |
+| Cost Explorer tháng hiện tại, $0.01 sau làm tròn | [Ảnh chi phí](tv1-w4-03-cost-explorer.jpg) |
+| Learner Lab hiển thị Used $0 of $50 | [Ảnh ngân sách Lab](tv1-w4-03-lab-budget.jpg) |
+| Kích thước và SHA-256 các tệp đã lưu cục bộ | [Manifest](tv1-w4-03-backup-manifest.csv) |
+
+Tổng UnblendedCost API là 0.0125872908 USD, Estimated=true, kỳ 01/12 đến trước 29/12/2026 UTC, phạm vi toàn tài khoản. Số dùng $0 trên Lab là giá trị hiển thị, không chứng minh chi phí chính xác bằng 0. Mới lưu dữ liệu và tài liệu hiện có, chưa hoàn tất bản sao video và báo cáo cuối.
+
 ## W4-01 — Kiểm thử hồi quy (#22)
 
 [Ma trận expected/actual và kết quả](tv1-w4-01-test-results.md) phân biệt 18 ca MQTT có thời gian mô phỏng với 6 lượt giờ thật dùng lại từ #73. [JSON AWS](tv1-w4-01-regression.json) lưu eventId, Request ID, thời gian gửi thật, log Lambda và trạng thái DynamoDB trước/sau. [Kiểm thử offline](tv1-w4-01-offline-tests.txt) và [kiểm tra lại dữ liệu #73](tv1-w4-01-reused-evidence.json) được lưu riêng.

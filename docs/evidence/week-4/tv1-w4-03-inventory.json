@@ -1,0 +1,681 @@
+{
+  "account": "511321204334",
+  "startedAt": "2026-12-28T02:35:28.374979+00:00",
+  "mode": "READ ONLY; no AWS resource changes",
+  "commit": "d299623708db1c799fdb79b07d42dbe6fe705e74",
+  "us-east-1": {
+    "lambda": [
+      {
+        "FunctionName": "w1-attendance-test",
+        "FunctionArn": "arn:aws:lambda:us-east-1:511321204334:function:w1-attendance-test",
+        "Runtime": "python3.10",
+        "Role": "arn:aws:iam::511321204334:role/LabRole",
+        "Handler": "lambda_function.lambda_handler",
+        "Timeout": 15,
+        "MemorySize": 128,
+        "State": "Active",
+        "LastUpdateStatus": "Successful",
+        "LastModified": "2026-12-08T07:41:59.000+0000",
+        "CodeSha256": "/emKWO/uDux13c9nn1qfivQkjgSaZOAtbeOFo7XtaEY=",
+        "publicEnvironment": {
+          "REPORT_BUCKET": "w1-attendance-test"
+        },
+        "tags": {}
+      },
+      {
+        "FunctionName": "rfid-qr-monthly-report",
+        "FunctionArn": "arn:aws:lambda:us-east-1:511321204334:function:rfid-qr-monthly-report",
+        "Runtime": "python3.12",
+        "Role": "arn:aws:iam::511321204334:role/LabRole",
+        "Handler": "monthly_report.lambda_handler",
+        "Timeout": 15,
+        "MemorySize": 128,
+        "State": "Active",
+        "LastUpdateStatus": "Successful",
+        "LastModified": "2026-12-24T13:10:51.816+0000",
+        "CodeSha256": "5CDaNIOZ7razpTuWSRoURCRpVbdasBNljw+RdZDimfQ=",
+        "publicEnvironment": {
+          "REPORT_BUCKET": "rfid-qr-attendance-reports",
+          "RECORDS_TABLE": "AttendanceRecords"
+        },
+        "tags": {
+          "Owner": "cloud-attendance-team",
+          "Project": "RFID-QR-Attendance"
+        }
+      },
+      {
+        "FunctionName": "rfid-qr-attendance-processor",
+        "FunctionArn": "arn:aws:lambda:us-east-1:511321204334:function:rfid-qr-attendance-processor",
+        "Runtime": "python3.12",
+        "Role": "arn:aws:iam::511321204334:role/LabRole",
+        "Handler": "attendance.lambda_handler",
+        "Timeout": 15,
+        "MemorySize": 128,
+        "State": "Active",
+        "LastUpdateStatus": "Successful",
+        "LastModified": "2026-12-24T15:33:32.000+0000",
+        "CodeSha256": "yZsakaY7euLx1urslC/vYC0+LCzkKYyQHPYYmGs3BPk=",
+        "publicEnvironment": {
+          "LATE_ALERT_TOPIC_ARN": "arn:aws:sns:us-east-1:511321204334:rfid-qr-attendance-late-alerts",
+          "HOLIDAY_DATES": "2027-01-01"
+        },
+        "tags": {}
+      },
+      {
+        "FunctionName": "rfid-qr-admin-api",
+        "FunctionArn": "arn:aws:lambda:us-east-1:511321204334:function:rfid-qr-admin-api",
+        "Runtime": "python3.12",
+        "Role": "arn:aws:iam::511321204334:role/LabRole",
+        "Handler": "admin_api.lambda_handler",
+        "Timeout": 15,
+        "MemorySize": 128,
+        "State": "Active",
+        "LastUpdateStatus": "Successful",
+        "LastModified": "2026-12-24T13:10:58.025+0000",
+        "CodeSha256": "CLw5jzIVFMsWhy249OmjezIakLKag0oM3e70ks/JWXc=",
+        "publicEnvironment": {
+          "REPORT_BUCKET": "rfid-qr-attendance-reports",
+          "ATTENDANCE_CREDENTIALS_TABLE": "AttendanceCredentials",
+          "ATTENDANCE_RECORDS_TABLE": "AttendanceRecords",
+          "MONTHLY_REPORT_FUNCTION_NAME": "rfid-qr-monthly-report"
+        },
+        "tags": {
+          "Owner": "cloud-attendance-team",
+          "Project": "RFID-QR-Attendance"
+        }
+      }
+    ],
+    "dynamodb": [
+      {
+        "TableName": "AttendanceCredentials",
+        "TableArn": "arn:aws:dynamodb:us-east-1:511321204334:table/AttendanceCredentials",
+        "TableStatus": "ACTIVE",
+        "KeySchema": [
+          {
+            "AttributeName": "credentialKey",
+            "KeyType": "HASH"
+          }
+        ],
+        "AttributeDefinitions": [
+          {
+            "AttributeName": "credentialKey",
+            "AttributeType": "S"
+          }
+        ],
+        "BillingModeSummary": null,
+        "ItemCount": 5,
+        "TableSizeBytes": 758,
+        "countNote": "ItemCount and TableSizeBytes are approximate describe-table metadata, not a live query",
+        "tags": [
+          {
+            "Key": "Project",
+            "Value": "RFID-QR-Attendance"
+          },
+          {
+            "Key": "Owner",
+            "Value": "cloud-attendance-team"
+          }
+        ]
+      },
+      {
+        "TableName": "AttendanceRecords",
+        "TableArn": "arn:aws:dynamodb:us-east-1:511321204334:table/AttendanceRecords",
+        "TableStatus": "ACTIVE",
+        "KeySchema": [
+          {
+            "AttributeName": "monthKey",
+            "KeyType": "HASH"
+          },
+          {
+            "AttributeName": "recordKey",
+            "KeyType": "RANGE"
+          }
+        ],
+        "AttributeDefinitions": [
+          {
+            "AttributeName": "monthKey",
+            "AttributeType": "S"
+          },
+          {
+            "AttributeName": "recordKey",
+            "AttributeType": "S"
+          }
+        ],
+        "BillingModeSummary": null,
+        "ItemCount": 35,
+        "TableSizeBytes": 8773,
+        "countNote": "ItemCount and TableSizeBytes are approximate describe-table metadata, not a live query",
+        "tags": [
+          {
+            "Key": "Project",
+            "Value": "RFID-QR-Attendance"
+          },
+          {
+            "Key": "Owner",
+            "Value": "cloud-attendance-team"
+          }
+        ]
+      },
+      {
+        "TableName": "w1-attendance-test",
+        "TableArn": "arn:aws:dynamodb:us-east-1:511321204334:table/w1-attendance-test",
+        "TableStatus": "ACTIVE",
+        "KeySchema": [
+          {
+            "AttributeName": "employee_id",
+            "KeyType": "HASH"
+          }
+        ],
+        "AttributeDefinitions": [
+          {
+            "AttributeName": "employee_id",
+            "AttributeType": "S"
+          }
+        ],
+        "BillingModeSummary": {
+          "BillingMode": "PAY_PER_REQUEST",
+          "LastUpdateToPayPerRequestDateTime": "2026-12-08 14:07:57.161000+07:00"
+        },
+        "ItemCount": 1,
+        "TableSizeBytes": 32,
+        "countNote": "ItemCount and TableSizeBytes are approximate describe-table metadata, not a live query",
+        "tags": []
+      }
+    ],
+    "apiGateway": [
+      {
+        "ApiId": "audc29xgqb",
+        "Name": "rfid-qr-attendance-admin-api",
+        "ApiEndpoint": "https://audc29xgqb.execute-api.us-east-1.amazonaws.com",
+        "ProtocolType": "HTTP",
+        "CorsConfiguration": {
+          "AllowHeaders": [
+            "content-type",
+            "authorization"
+          ],
+          "AllowMethods": [
+            "GET",
+            "POST",
+            "OPTIONS"
+          ],
+          "AllowOrigins": [
+            "*"
+          ]
+        },
+        "Tags": {
+          "Project": "RFID-QR-Attendance",
+          "Owner": "cloud-attendance-team"
+        },
+        "authorizers": [
+          {
+            "AuthorizerId": "63q3sy",
+            "AuthorizerType": "JWT",
+            "IdentitySource": [
+              "$request.header.Authorization"
+            ],
+            "JwtConfiguration": {
+              "Audience": [
+                "5k0mje3vkdltho3ria0h6nf941"
+              ],
+              "Issuer": "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_TwVO3CUx4"
+            },
+            "Name": "cognito-jwt-authorizer"
+          }
+        ],
+        "routes": [
+          {
+            "RouteKey": "GET /attendance",
+            "RouteId": "aeqtrw9",
+            "AuthorizationType": "JWT",
+            "AuthorizationScopes": [
+              "attendance-api/attendance.read"
+            ],
+            "AuthorizerId": "63q3sy",
+            "Target": "integrations/y4h277t"
+          },
+          {
+            "RouteKey": "GET /admin",
+            "RouteId": "rhr7uf5",
+            "AuthorizationType": "NONE",
+            "AuthorizationScopes": null,
+            "AuthorizerId": null,
+            "Target": "integrations/y4h277t"
+          },
+          {
+            "RouteKey": "POST /reports/monthly",
+            "RouteId": "subrw99",
+            "AuthorizationType": "JWT",
+            "AuthorizationScopes": [
+              "attendance-api/reports.write"
+            ],
+            "AuthorizerId": "63q3sy",
+            "Target": "integrations/y4h277t"
+          }
+        ],
+        "integrations": [
+          {
+            "IntegrationId": "y4h277t",
+            "IntegrationType": "AWS_PROXY",
+            "IntegrationUri": "arn:aws:lambda:us-east-1:511321204334:function:rfid-qr-admin-api",
+            "PayloadFormatVersion": "2.0"
+          }
+        ],
+        "stages": [
+          {
+            "StageName": "$default",
+            "AutoDeploy": true,
+            "Tags": {}
+          }
+        ]
+      },
+      {
+        "ApiId": "bj129tp8oc",
+        "Name": "w1-attendance-api",
+        "ApiEndpoint": "https://bj129tp8oc.execute-api.us-east-1.amazonaws.com",
+        "ProtocolType": "HTTP",
+        "CorsConfiguration": null,
+        "Tags": {},
+        "authorizers": [],
+        "routes": [
+          {
+            "RouteKey": "GET /attendance-test",
+            "RouteId": "k7vkysf",
+            "AuthorizationType": "NONE",
+            "AuthorizationScopes": [],
+            "AuthorizerId": null,
+            "Target": "integrations/5vafktd"
+          }
+        ],
+        "integrations": [
+          {
+            "IntegrationId": "5vafktd",
+            "IntegrationType": "AWS_PROXY",
+            "IntegrationUri": "arn:aws:lambda:us-east-1:511321204334:function:w1-attendance-test",
+            "PayloadFormatVersion": "2.0"
+          }
+        ],
+        "stages": [
+          {
+            "StageName": "$default",
+            "AutoDeploy": true,
+            "Tags": {}
+          }
+        ]
+      }
+    ],
+    "cognito": [
+      {
+        "Id": "us-east-1_TwVO3CUx4",
+        "Name": "User pool - 4zod57",
+        "Arn": "arn:aws:cognito-idp:us-east-1:511321204334:userpool/us-east-1_TwVO3CUx4",
+        "Domain": "us-east-1twvo3cux4",
+        "CustomDomain": null,
+        "UserPoolTags": {},
+        "AdminCreateUserConfig": {
+          "AllowAdminCreateUserOnly": true,
+          "UnusedAccountValidityDays": 7
+        },
+        "MfaConfiguration": "OFF",
+        "EstimatedNumberOfUsers": 1,
+        "clients": [
+          {
+            "ClientName": "rfid-qr-admin",
+            "ClientId": "5k0mje3vkdltho3ria0h6nf941",
+            "CallbackURLs": [
+              "https://audc29xgqb.execute-api.us-east-1.amazonaws.com/admin",
+              "https://oauth.pstmn.io/v1/browser-callback",
+              "https://oauth.pstmn.io/v1/callback"
+            ],
+            "LogoutURLs": [
+              "https://audc29xgqb.execute-api.us-east-1.amazonaws.com/admin"
+            ],
+            "AllowedOAuthFlows": [
+              "code"
+            ],
+            "AllowedOAuthScopes": [
+              "attendance-api/attendance.read",
+              "attendance-api/reports.write",
+              "email",
+              "openid"
+            ],
+            "SupportedIdentityProviders": [
+              "COGNITO"
+            ],
+            "PreventUserExistenceErrors": "ENABLED",
+            "AccessTokenValidity": 60,
+            "TokenValidityUnits": {
+              "AccessToken": "minutes",
+              "IdToken": "minutes",
+              "RefreshToken": "days"
+            },
+            "hasClientSecret": false
+          }
+        ]
+      }
+    ],
+    "iotThings": [
+      {
+        "name": "rfid-qr-attendance-reader-01",
+        "arn": "arn:aws:iot:us-east-1:511321204334:thing/rfid-qr-attendance-reader-01",
+        "tagNote": "Thing tags not exposed by ListTagsForResource; recording thing attributes separately",
+        "attributes": {},
+        "certificates": [
+          {
+            "arn": "arn:aws:iot:us-east-1:511321204334:cert/ffd0bff16ca91b5da2b305fcbb00d84b17e3d1623c314e4380254ea56859f97b",
+            "status": "ACTIVE",
+            "policies": [
+              {
+                "name": "rfid-qr-attendance-reader-policy",
+                "document": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Effect\": \"Allow\",\n      \"Action\": \"iot:Connect\",\n      \"Resource\": \"arn:aws:iot:us-east-1:511321204334:client/rfid-qr-attendance-reader-01\"\n    },\n    {\n      \"Effect\": \"Allow\",\n      \"Action\": \"iot:Publish\",\n      \"Resource\": \"arn:aws:iot:us-east-1:511321204334:topic/attendance/scans\"\n    }\n  ]\n}",
+                "arn": "arn:aws:iot:us-east-1:511321204334:policy/rfid-qr-attendance-reader-policy",
+                "tags": []
+              }
+            ],
+            "tags": {
+              "unavailable": "InvalidRequestException",
+              "message": "An error occurred (InvalidRequestException) when calling the ListTagsForResource operation: Invalid resource type in ARN: cert"
+            }
+          }
+        ]
+      }
+    ],
+    "iotRules": [
+      {
+        "name": "w1_attendance_test",
+        "arn": "arn:aws:iot:us-east-1:511321204334:rule/w1_attendance_test",
+        "disabled": false,
+        "sql": "SELECT * FROM 'attendance/scans'",
+        "actions": [
+          {
+            "lambda": {
+              "functionArn": "arn:aws:lambda:us-east-1:511321204334:function:w1-attendance-test"
+            }
+          }
+        ],
+        "tags": []
+      },
+      {
+        "name": "attendance_scans_to_lambda",
+        "arn": "arn:aws:iot:us-east-1:511321204334:rule/attendance_scans_to_lambda",
+        "disabled": false,
+        "sql": "SELECT * FROM 'attendance/scans'",
+        "actions": [
+          {
+            "lambda": {
+              "functionArn": "arn:aws:lambda:us-east-1:511321204334:function:rfid-qr-attendance-processor"
+            }
+          }
+        ],
+        "tags": [
+          {
+            "Key": "Project",
+            "Value": "RFID-QR-Attendance"
+          },
+          {
+            "Key": "Owner",
+            "Value": "cloud-attendance-team"
+          }
+        ]
+      }
+    ],
+    "sns": [
+      {
+        "arn": "arn:aws:sns:us-east-1:511321204334:rfid-qr-attendance-late-alerts",
+        "tags": [
+          {
+            "Key": "Project",
+            "Value": "RFID-QR-Attendance"
+          },
+          {
+            "Key": "Owner",
+            "Value": "cloud-attendance-team"
+          }
+        ],
+        "confirmedEmailSubscriptions": 1
+      },
+      {
+        "arn": "arn:aws:sns:us-east-1:511321204334:w1-attendance-report",
+        "tags": [],
+        "confirmedEmailSubscriptions": 1
+      }
+    ],
+    "logs": [
+      {
+        "logGroupName": "/aws/lambda/rfid-qr-admin-api",
+        "logGroupArn": "arn:aws:logs:us-east-1:511321204334:log-group:/aws/lambda/rfid-qr-admin-api",
+        "retentionInDays": null,
+        "storedBytes": 25349,
+        "tags": {}
+      },
+      {
+        "logGroupName": "/aws/lambda/rfid-qr-attendance-processor",
+        "logGroupArn": "arn:aws:logs:us-east-1:511321204334:log-group:/aws/lambda/rfid-qr-attendance-processor",
+        "retentionInDays": null,
+        "storedBytes": 30566,
+        "tags": {}
+      },
+      {
+        "logGroupName": "/aws/lambda/rfid-qr-monthly-report",
+        "logGroupArn": "arn:aws:logs:us-east-1:511321204334:log-group:/aws/lambda/rfid-qr-monthly-report",
+        "retentionInDays": null,
+        "storedBytes": 6322,
+        "tags": {}
+      },
+      {
+        "logGroupName": "/aws/lambda/w1-attendance-test",
+        "logGroupArn": "arn:aws:logs:us-east-1:511321204334:log-group:/aws/lambda/w1-attendance-test",
+        "retentionInDays": null,
+        "storedBytes": 15865,
+        "tags": {}
+      }
+    ]
+  },
+  "us-west-2": {
+    "lambda": [],
+    "dynamodb": [],
+    "apiGateway": [],
+    "cognito": [],
+    "iotThings": [],
+    "iotRules": [],
+    "sns": [],
+    "logs": []
+  },
+  "s3": [
+    {
+      "name": "rfid-qr-attendance-reports",
+      "region": "us-east-1",
+      "tags": {
+        "unavailable": "NoSuchTagSet",
+        "message": "The TagSet does not exist"
+      },
+      "publicAccessBlock": {
+        "BlockPublicAcls": true,
+        "IgnorePublicAcls": true,
+        "BlockPublicPolicy": true,
+        "RestrictPublicBuckets": true
+      },
+      "versioning": "not enabled",
+      "objectSummary": {
+        "count": 5
+      }
+    },
+    {
+      "name": "w1-attendance-test",
+      "region": "us-east-1",
+      "tags": [
+        {
+          "Key": "Project",
+          "Value": "RFID-QR-Attendance"
+        },
+        {
+          "Key": "Owner",
+          "Value": "cloud-attendance-team"
+        }
+      ],
+      "publicAccessBlock": {
+        "BlockPublicAcls": true,
+        "IgnorePublicAcls": true,
+        "BlockPublicPolicy": true,
+        "RestrictPublicBuckets": true
+      },
+      "versioning": "not enabled",
+      "objectSummary": {
+        "count": 1
+      }
+    }
+  ],
+  "costExplorer": {
+    "scope": "entire AWS account; not isolated by project tag",
+    "metric": "UnblendedCost",
+    "endExclusive": true,
+    "periods": [
+      {
+        "TimePeriod": {
+          "Start": "2026-12-01",
+          "End": "2026-12-29"
+        },
+        "Total": {},
+        "Groups": [
+          {
+            "Keys": [
+              "AWS CloudFormation"
+            ],
+            "Metrics": {
+              "UnblendedCost": {
+                "Amount": "0",
+                "Unit": "USD"
+              }
+            }
+          },
+          {
+            "Keys": [
+              "AWS CloudShell"
+            ],
+            "Metrics": {
+              "UnblendedCost": {
+                "Amount": "0.0000001879",
+                "Unit": "USD"
+              }
+            }
+          },
+          {
+            "Keys": [
+              "AWS IoT"
+            ],
+            "Metrics": {
+              "UnblendedCost": {
+                "Amount": "0.00012293",
+                "Unit": "USD"
+              }
+            }
+          },
+          {
+            "Keys": [
+              "AWS Key Management Service"
+            ],
+            "Metrics": {
+              "UnblendedCost": {
+                "Amount": "0.000021",
+                "Unit": "USD"
+              }
+            }
+          },
+          {
+            "Keys": [
+              "AWS Lambda"
+            ],
+            "Metrics": {
+              "UnblendedCost": {
+                "Amount": "0",
+                "Unit": "USD"
+              }
+            }
+          },
+          {
+            "Keys": [
+              "Amazon API Gateway"
+            ],
+            "Metrics": {
+              "UnblendedCost": {
+                "Amount": "0.000104",
+                "Unit": "USD"
+              }
+            }
+          },
+          {
+            "Keys": [
+              "Amazon Cognito"
+            ],
+            "Metrics": {
+              "UnblendedCost": {
+                "Amount": "0",
+                "Unit": "USD"
+              }
+            }
+          },
+          {
+            "Keys": [
+              "Amazon DynamoDB"
+            ],
+            "Metrics": {
+              "UnblendedCost": {
+                "Amount": "0.000001",
+                "Unit": "USD"
+              }
+            }
+          },
+          {
+            "Keys": [
+              "Amazon Simple Notification Service"
+            ],
+            "Metrics": {
+              "UnblendedCost": {
+                "Amount": "0",
+                "Unit": "USD"
+              }
+            }
+          },
+          {
+            "Keys": [
+              "Amazon Simple Queue Service"
+            ],
+            "Metrics": {
+              "UnblendedCost": {
+                "Amount": "0",
+                "Unit": "USD"
+              }
+            }
+          },
+          {
+            "Keys": [
+              "Amazon Simple Storage Service"
+            ],
+            "Metrics": {
+              "UnblendedCost": {
+                "Amount": "0.0004581729",
+                "Unit": "USD"
+              }
+            }
+          },
+          {
+            "Keys": [
+              "AmazonCloudWatch"
+            ],
+            "Metrics": {
+              "UnblendedCost": {
+                "Amount": "0.01188",
+                "Unit": "USD"
+              }
+            }
+          }
+        ],
+        "Estimated": true
+      }
+    ],
+    "totalUSD": "0.0125872908"
+  },
+  "budgets": [],
+  "finishedAt": "2026-12-28T02:35:49.266183+00:00",
+  "supplementalTagsCheckedAt": "2026-12-28T02:37:49.784356+00:00",
+  "publicEnvironmentCheckedAt": "2026-12-28T02:38:26.628571+00:00"
+}
