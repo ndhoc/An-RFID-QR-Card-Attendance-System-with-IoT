@@ -4,7 +4,15 @@
 
 File giao diện là [`index.html`](index.html), lưu ngay trong repo. Để gửi MQTT, mở giao diện qua Python trên localhost thay vì nhấp đúp file HTML. Server chỉ phục vụ giao diện và API gửi quét; không phục vụ thư mục certificate/private key.
 
-Sau khi hoàn thành phần Chuẩn bị bên dưới, chạy từ thư mục gốc project bằng cùng Python đã cài `reader/requirements.txt`:
+Sau khi cài `reader/requirements.txt`, chọn Python của `.venv` trong IDE rồi mở `reader/local_server.py` và bấm **Run**. Endpoint IoT, đường dẫn certificate/private key/CA, credentials và cổng được khai báo bằng các hằng ở đầu file. Các đường dẫn mặc định tính từ vị trí script nên chạy được dù IDE dùng thư mục làm việc khác.
+
+Hoặc chạy từ thư mục gốc project:
+
+```powershell
+.venv/Scripts/python.exe -X utf8 reader/local_server.py
+```
+
+Các giá trị mặc định đang dùng cấu hình Lab chính của TV1. Khi thay thiết bị hoặc Lab, sửa các hằng ở đầu file. Nội dung private key và credentials vẫn nằm trong file riêng được Git bỏ qua. Biến môi trường AWS đã đặt sẽ được ưu tiên. Khi cần thay tạm cấu hình, vẫn có thể truyền tham số:
 
 ```powershell
 python reader/local_server.py `

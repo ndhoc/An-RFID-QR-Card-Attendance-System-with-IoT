@@ -69,6 +69,23 @@ def test_live_cards_include_all_pages_and_refresh(local_server):
         assert request(local_server, "GET", "/api/cards", reader=True)[0] == 503
 
 
+def test_run_without_arguments_uses_configured_paths_from_any_working_directory(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(local_reader.sys, "argv", [str(local_reader.DIRECTORY / "local_server.py")])
+    monkeypatch.delenv("AWS_SHARED_CREDENTIALS_FILE", raising=False)
+    with patch.object(local_reader.Path, "is_file", return_value=True), patch.object(local_reader, "HTTPServer") as server:
+        server.return_value.__enter__.return_value.serve_forever.side_effect = KeyboardInterrupt
+        local_reader.main()
+    address, handler = server.call_args.args
+    assert address == ("127.0.0.1", local_reader.WEB_PORT)
+    command = handler.keywords["reader_command"]
+    for flag, expected in [("--endpoint", local_reader.IOT_ENDPOINT), ("--cert", local_reader.CERTIFICATE_PATH),
+                           ("--key", local_reader.PRIVATE_KEY_PATH), ("--ca", local_reader.ROOT_CA_PATH)]:
+        assert command[command.index(flag) + 1] == str(expected)
+    assert local_reader.os.environ["AWS_SHARED_CREDENTIALS_FILE"] == str(local_reader.AWS_CREDENTIALS_PATH)
+    assert local_reader.READER_PATH.is_absolute()
+
+
 @pytest.mark.parametrize("kind,code", [("RFID", "RFID-12345678"), ("QR", "https://attendance.local/qr/emp-001")])
 def test_scan_delegates_without_exposing_device_secrets(local_server, kind, code):
     event = {"eventId": "test-event", "credentialType": kind, "credentialId": code}

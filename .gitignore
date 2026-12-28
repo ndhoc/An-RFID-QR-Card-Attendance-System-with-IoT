@@ -3,6 +3,9 @@
 __pycache__/
 *.pyc
 .env
+.aws/
 *.pem
 *.key
 *.crt
+ai-prompt-week-1.md
+report-week-1.md

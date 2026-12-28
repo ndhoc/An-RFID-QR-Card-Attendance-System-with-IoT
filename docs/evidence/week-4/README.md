@@ -1,4 +1,26 @@
-# #73 — Kiểm thử đầu đọc cục bộ ngày 27/12/2026
+# #73 — Minh chứng kiểm thử đầu đọc cục bộ tuần 4
+
+**Kiểm thử lại trong ca ngày 28/12** · [6 lượt quét theo giờ thật, ảnh giao diện và log AWS tại commit 58a9b61](tv1-w4-07-test-results.md).
+
+## Ảnh Console và admin ngày 28/12/2026
+
+Các ảnh JPEG được chụp trực tiếp từ nội dung trình duyệt, không có con trỏ hoặc lớp điều khiển Codex. AWS Console ở Account 511321204334, Region us-east-1. CloudWatch dùng UTC, dashboard và checkIn dùng UTC+7. Chỉ thay đổi bộ lọc hiển thị khi chụp, không sửa dữ liệu AWS.
+
+| Minh chứng | Tệp |
+|---|---|
+| Lambda xử lý đi muộn, có mã SNS | [CloudWatch LATE](tv1-w4-07-cloudwatch-late.jpg) |
+| Quét QR trùng lượt RFID sau 5 giây | [CloudWatch DUPLICATE](tv1-w4-07-cloudwatch-duplicate.jpg) |
+| Thẻ bị vô hiệu hóa | [CloudWatch INACTIVE_CREDENTIAL](tv1-w4-07-cloudwatch-inactive.jpg) |
+| Mã không tồn tại | [CloudWatch UNKNOWN_CREDENTIAL](tv1-w4-07-cloudwatch-unknown.jpg) |
+| Lọc ngày 28/12, trả về đúng hai bản ghi | [DynamoDB bảng](tv1-w4-07-dynamodb.jpg) |
+| Chi tiết giờ vào và eventId của emp-001 | [DynamoDB RFID JSON](tv1-w4-07-dynamodb-rfid.jpg) |
+| Dashboard lọc ngày 28/12, hai dòng LATE | [Web admin](tv1-w4-07-admin.jpg) |
+| Email SNS báo emp-001 đi muộn lúc 08:46:49 ngày 28/12 | [Email đi muộn](tv1-w4-07-sns-late.png) |
+| Email SNS báo thẻ RFID bị vô hiệu hóa lúc 08:46:58 ngày 28/12 | [Email thẻ bị khóa](tv1-w4-07-sns-invalid.png) |
+
+TV1 đã bổ sung hai ảnh email thực nhận từ AWS Notifications ngày 28/12/2026. Email đi muộn có mã nhân viên emp-001, giờ vào `2026-12-28T08:46:49+07:00` và recordKey `emp-001#2026-12-28#MORNING`, khớp DynamoDB và CloudWatch. Email thẻ bị khóa có trạng thái `INACTIVE_CREDENTIAL`, thời gian quét `2026-12-28T08:46:58+07:00` và eventId `2dc32d56-95cb-4f79-9bfe-36927a7804d6`, khớp log Lambda. Hai ảnh xác nhận email đã đến hộp thư cho hai ca này. Email của ca mã không tồn tại và emp-002 chưa được đối chiếu riêng trong bộ ảnh này.
+
+## Lịch sử kiểm thử ngày 27/12/2026
 
 Môi trường TV1, us-east-1, giờ Việt Nam. Server chạy trên 127.0.0.1:8765. Mã nguồn đang làm việc trên nhánh `feat/73-local-reader`, nền `5693e35` cùng các thay đổi chưa commit của #73. Kiểm thử offline bằng pytest với 49 ca và 19 subtest đạt, trong đó 10 ca kiểm tra HTTP local dùng reader giả lập.
 
@@ -8,14 +30,14 @@ Sau lần quét trên Edge, trang đã chuyển từ danh sách mẫu cố đị
 
 ## Quét trên Edge theo đồng hồ máy (bản dùng danh sách mẫu)
 
-Mỗi lượt trả HTTP 200 và PUBLISHED. [Log CloudWatch và truy vấn DynamoDB trước khi chạy ca mô phỏng](73-real.json) lưu mã sự kiện, Request ID và thời điểm đối chiếu. Lambda kiểm tra giờ trước khi tra thẻ. Cả bốn lượt đều ngoài ca, không ghi công. Bốn ảnh dưới đây chứng minh việc gửi từ giao diện.
+Mỗi lượt trả HTTP 200 và PUBLISHED. [Log CloudWatch và truy vấn DynamoDB trước khi chạy ca mô phỏng](73-real.json) lưu mã sự kiện, Request ID và thời điểm đối chiếu. Lambda kiểm tra giờ trước khi tra thẻ. Cả bốn lượt đều ngoài ca, không ghi công. Các ảnh giao diện cũ đã được loại khỏi bộ minh chứng, kết quả vẫn được lưu trong JSON.
 
-| Giờ | Ảnh | Mong đợi và thực tế | Kết quả |
+| Giờ | Lượt quét | Mong đợi và thực tế | Kết quả |
 |---|---|---|---|
-| 19:40:13 | [RFID emp-001](73-RFID-001-1798375215989.png) | OUTSIDE_SHIFT | Đạt |
-| 19:40:16 | [QR emp-002](73-QR-002-1798375217842.png) | OUTSIDE_SHIFT | Đạt |
-| 19:40:18 | [RFID emp-005](73-RFID-005-1798375219664.png) | OUTSIDE_SHIFT | Đạt |
-| 19:40:19 | [RFID emp-001 lần hai](73-RFID-001-1798375221482.png) | OUTSIDE_SHIFT | Đạt |
+| 19:40:13 | RFID emp-001 | OUTSIDE_SHIFT | Đạt |
+| 19:40:16 | QR emp-002 | OUTSIDE_SHIFT | Đạt |
+| 19:40:18 | RFID emp-005 | OUTSIDE_SHIFT | Đạt |
+| 19:40:19 | RFID emp-001 lần hai | OUTSIDE_SHIFT | Đạt |
 
 ## Gửi MQTT trực tiếp với trường scannedAt mô phỏng
 
@@ -28,7 +50,7 @@ Mỗi lượt trả HTTP 200 và PUBLISHED. [Log CloudWatch và truy vấn Dynam
 | 07:02:00 | QR emp-002 | ON_TIME, ghi nhận lần đầu | Đạt |
 | 07:03:00 | RFID emp-005 bị khóa | INACTIVE_CREDENTIAL, không ghi công, có notificationMessageId | Đạt |
 
-SNS đã nhận cảnh báo. Chưa xác nhận email đến hộp thư.
+SNS đã nhận cảnh báo của lượt mô phỏng ngày 27/12. Bộ ảnh email ngày 28/12 ở trên thuộc lần kiểm thử theo giờ thật hôm sau.
 
 ## Đối chiếu web admin sau đăng nhập Cognito
 

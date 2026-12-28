@@ -17,15 +17,33 @@ from botocore.exceptions import BotoCoreError, ClientError
 
 
 DIRECTORY = Path(__file__).resolve().parent
+PROJECT_DIRECTORY = DIRECTORY.parent
+
+# Cấu hình chạy trực tiếp bằng nút Run của IDE.
+# Các đường dẫn tính từ vị trí file này, không phụ thuộc thư mục terminal.
+IOT_ENDPOINT = "atyiyaclwxu8p-ats.iot.us-east-1.amazonaws.com"
+DEVICE_ID = "rfid-qr-attendance-reader-01"
+CERTIFICATE_ID = "ffd0bff16ca91b5da2b305fcbb00d84b17e3d1623c314e4380254ea56859f97b"
+CERTIFICATE_PATH = DIRECTORY / "certs" / f"{CERTIFICATE_ID}-certificate.pem.crt"
+PRIVATE_KEY_PATH = DIRECTORY / "certs" / f"{CERTIFICATE_ID}-private.pem.key"
+ROOT_CA_PATH = DIRECTORY / "certs" / "AmazonRootCA1.pem"
+AWS_CREDENTIALS_PATH = PROJECT_DIRECTORY / ".aws" / "credentials"
+AWS_REGION = "us-east-1"
+AWS_PROFILE = "default"
+CREDENTIAL_TABLE = "AttendanceCredentials"
+READER_PATH = DIRECTORY / "reader.py"
+HTML_PATH = DIRECTORY / "index.html"
+MQTT_PORT = 8883
+WEB_PORT = 8765
 
 
 def load_cards() -> list[dict]:
     # Open a fresh session so replacing temporary Learner Lab credentials works on reload.
-    session = boto3.Session(profile_name=os.getenv("AWS_PROFILE", "default"))
+    session = boto3.Session(profile_name=os.getenv("AWS_PROFILE", AWS_PROFILE))
     table = session.resource(
-        "dynamodb", region_name=os.getenv("AWS_DEFAULT_REGION", "us-east-1"),
+        "dynamodb", region_name=os.getenv("AWS_DEFAULT_REGION", AWS_REGION),
         config=Config(connect_timeout=3, read_timeout=5, retries={"total_max_attempts": 2}),
-    ).Table(os.getenv("CREDENTIAL_TABLE", "AttendanceCredentials"))
+    ).Table(os.getenv("CREDENTIAL_TABLE", CREDENTIAL_TABLE))
     options = {"ProjectionExpression": "credentialKey, fullName, cardId, qrCode, #enabled",
                "ExpressionAttributeNames": {"#enabled": "active"}, "ConsistentRead": True}
     cards = []
@@ -66,7 +84,7 @@ class ScanHandler(BaseHTTPRequestHandler):
         if not self.valid_host():
             self.reply(403, {"error": "Mở giao diện bằng địa chỉ 127.0.0.1 được in trong terminal."})
         elif self.path in ("/", "/index.html"):
-            self.respond(200, (DIRECTORY / "index.html").read_bytes(), "text/html; charset=utf-8")
+            self.respond(200, HTML_PATH.read_bytes(), "text/html; charset=utf-8")
         elif self.path == "/api/cards":
             if self.headers.get("X-Local-Reader") != "1":
                 self.reply(403, {"error": "Mở danh sách từ trang đầu đọc."})
@@ -131,15 +149,15 @@ class ScanHandler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    os.environ.setdefault("AWS_SHARED_CREDENTIALS_FILE", str(DIRECTORY.parent / ".aws" / "credentials"))
+    os.environ.setdefault("AWS_SHARED_CREDENTIALS_FILE", str(AWS_CREDENTIALS_PATH))
     parser = argparse.ArgumentParser(description="Local RFID/QR simulator at http://127.0.0.1:8765")
-    parser.add_argument("--endpoint", required=True)
-    parser.add_argument("--cert", required=True, type=Path)
-    parser.add_argument("--key", required=True, type=Path)
-    parser.add_argument("--ca", required=True, type=Path)
-    parser.add_argument("--device-id", default="rfid-qr-attendance-reader-01")
-    parser.add_argument("--port", type=int, default=8883, help="MQTT port")
-    parser.add_argument("--web-port", type=int, default=8765)
+    parser.add_argument("--endpoint", default=IOT_ENDPOINT)
+    parser.add_argument("--cert", default=CERTIFICATE_PATH, type=Path)
+    parser.add_argument("--key", default=PRIVATE_KEY_PATH, type=Path)
+    parser.add_argument("--ca", default=ROOT_CA_PATH, type=Path)
+    parser.add_argument("--device-id", default=DEVICE_ID)
+    parser.add_argument("--port", type=int, default=MQTT_PORT, help="MQTT port")
+    parser.add_argument("--web-port", type=int, default=WEB_PORT)
     args = parser.parse_args()
     for name in ("cert", "key", "ca"):
         if not getattr(args, name).is_file():
@@ -150,7 +168,7 @@ def main() -> None:
         import paho.mqtt.publish  # noqa: F401
     except ImportError:
         parser.error("Install reader/requirements.txt with the same Python interpreter first")
-    command = [sys.executable, "-X", "utf8", str(DIRECTORY / "reader.py")]
+    command = [sys.executable, "-X", "utf8", str(READER_PATH)]
     for name in ("endpoint", "cert", "key", "ca", "device_id", "port"):
         command.extend(["--" + name.replace("_", "-"), str(getattr(args, name))])
     handler = partial(ScanHandler, reader_command=command)
