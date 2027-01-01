@@ -1,0 +1,390 @@
+{
+  "account": "511321204334",
+  "region": "us-east-1",
+  "startedAt": "2026-12-31T14:25:57.670789+00:00",
+  "actions": [
+    {
+      "at": "2026-12-31T14:25:58.917438+00:00",
+      "service": "iot",
+      "operation": "disable_topic_rule",
+      "resource": {
+        "ruleName": "attendance_scans_to_lambda"
+      },
+      "status": "SUCCESS",
+      "requestId": "d10b2fd8-97d3-4395-8de8-4a5af1ccaead"
+    },
+    {
+      "at": "2026-12-31T14:25:59.868681+00:00",
+      "service": "iot",
+      "operation": "disable_topic_rule",
+      "resource": {
+        "ruleName": "w1_attendance_test"
+      },
+      "status": "SUCCESS",
+      "requestId": "eabf996f-5a52-4a86-9b7b-fef3703875ae"
+    },
+    {
+      "at": "2026-12-31T14:26:01.913038+00:00",
+      "service": "apigatewayv2",
+      "operation": "delete_api",
+      "resource": {
+        "ApiId": "audc29xgqb"
+      },
+      "status": "SUCCESS",
+      "requestId": "bd3ec9d9-83c2-4942-b5b2-a4b3f31ff806"
+    },
+    {
+      "at": "2026-12-31T14:26:04.502927+00:00",
+      "service": "apigatewayv2",
+      "operation": "delete_api",
+      "resource": {
+        "ApiId": "bj129tp8oc"
+      },
+      "status": "SUCCESS",
+      "requestId": "12860909-63c6-49be-9b64-4cf2066fa9cc"
+    },
+    {
+      "at": "2026-12-31T14:26:05.800571+00:00",
+      "service": "iot",
+      "operation": "delete_topic_rule",
+      "resource": {
+        "ruleName": "attendance_scans_to_lambda"
+      },
+      "status": "SUCCESS",
+      "requestId": "93f5b118-ebf4-4bdb-82e5-f7a8398d79ae"
+    },
+    {
+      "at": "2026-12-31T14:26:06.687860+00:00",
+      "service": "iot",
+      "operation": "delete_topic_rule",
+      "resource": {
+        "ruleName": "w1_attendance_test"
+      },
+      "status": "SUCCESS",
+      "requestId": "1d6745e5-8fdc-4b1b-9490-3d93a2f14fa7"
+    },
+    {
+      "at": "2026-12-31T14:26:07.576045+00:00",
+      "service": "lambda",
+      "operation": "delete_function",
+      "resource": {
+        "FunctionName": "rfid-qr-attendance-processor"
+      },
+      "status": "SUCCESS",
+      "requestId": "b205392c-3676-4db5-8da5-9ff942e25e92"
+    },
+    {
+      "at": "2026-12-31T14:26:08.825747+00:00",
+      "service": "lambda",
+      "operation": "delete_function",
+      "resource": {
+        "FunctionName": "rfid-qr-admin-api"
+      },
+      "status": "SUCCESS",
+      "requestId": "5504bdac-b4b1-497f-a161-1f58f741a8e3"
+    },
+    {
+      "at": "2026-12-31T14:26:10.719271+00:00",
+      "service": "lambda",
+      "operation": "delete_function",
+      "resource": {
+        "FunctionName": "rfid-qr-monthly-report"
+      },
+      "status": "SUCCESS",
+      "requestId": "68935b81-0b34-43eb-a403-98a1c058ef50"
+    },
+    {
+      "at": "2026-12-31T14:26:11.785166+00:00",
+      "service": "lambda",
+      "operation": "delete_function",
+      "resource": {
+        "FunctionName": "w1-attendance-test"
+      },
+      "status": "SUCCESS",
+      "requestId": "82d3732a-2d0e-49dd-8a26-6e7b52c46af0"
+    },
+    {
+      "at": "2026-12-31T14:26:34.801714+00:00",
+      "service": "dynamodb",
+      "operation": "delete_table",
+      "resource": {
+        "TableName": "AttendanceCredentials"
+      },
+      "status": "SUCCESS",
+      "requestId": "P2KMN8VUQU5M632VO8DN3SL693VV4KQNSO5AEMVJF66Q9ASUAAJG"
+    },
+    {
+      "at": "2026-12-31T14:26:35.840861+00:00",
+      "service": "dynamodb",
+      "operation": "delete_table",
+      "resource": {
+        "TableName": "AttendanceRecords"
+      },
+      "status": "SUCCESS",
+      "requestId": "QUP6CJM3UM6RQJFR5G9EFNG9CBVV4KQNSO5AEMVJF66Q9ASUAAJG"
+    },
+    {
+      "at": "2026-12-31T14:26:36.766034+00:00",
+      "service": "dynamodb",
+      "operation": "delete_table",
+      "resource": {
+        "TableName": "w1-attendance-test"
+      },
+      "status": "SUCCESS",
+      "requestId": "QIV05OAIC0M2UN8C06B2ERN37NVV4KQNSO5AEMVJF66Q9ASUAAJG"
+    },
+    {
+      "at": "2026-12-31T14:26:39.570866+00:00",
+      "service": "s3",
+      "operation": "delete_object",
+      "resource": {
+        "Bucket": "rfid-qr-attendance-reports",
+        "Key": "admin/index.html"
+      },
+      "status": "SUCCESS",
+      "requestId": "QVPMF02VZ78N3BHR"
+    },
+    {
+      "at": "2026-12-31T14:26:40.728895+00:00",
+      "service": "s3",
+      "operation": "delete_object",
+      "resource": {
+        "Bucket": "rfid-qr-attendance-reports",
+        "Key": "index.html"
+      },
+      "status": "SUCCESS",
+      "requestId": "FX3BABE6X4TH9XVD"
+    },
+    {
+      "at": "2026-12-31T14:26:41.918741+00:00",
+      "service": "s3",
+      "operation": "delete_object",
+      "resource": {
+        "Bucket": "rfid-qr-attendance-reports",
+        "Key": "reports/2026-01/attendance.csv"
+      },
+      "status": "SUCCESS",
+      "requestId": "HCE5M2ZBAFM5X3T9"
+    },
+    {
+      "at": "2026-12-31T14:26:43.172426+00:00",
+      "service": "s3",
+      "operation": "delete_object",
+      "resource": {
+        "Bucket": "rfid-qr-attendance-reports",
+        "Key": "reports/2026-11/attendance.csv"
+      },
+      "status": "SUCCESS",
+      "requestId": "46ZVAB65P086K58Q"
+    },
+    {
+      "at": "2026-12-31T14:26:44.293746+00:00",
+      "service": "s3",
+      "operation": "delete_object",
+      "resource": {
+        "Bucket": "rfid-qr-attendance-reports",
+        "Key": "reports/2026-12/attendance.csv"
+      },
+      "status": "SUCCESS",
+      "requestId": "A27SPDZB98AV7996"
+    },
+    {
+      "at": "2026-12-31T14:26:45.418418+00:00",
+      "service": "s3",
+      "operation": "delete_bucket",
+      "resource": {
+        "Bucket": "rfid-qr-attendance-reports"
+      },
+      "status": "SUCCESS",
+      "requestId": "V2V8DRWTMPPHFSAE"
+    },
+    {
+      "at": "2026-12-31T14:26:47.972647+00:00",
+      "service": "s3",
+      "operation": "delete_object",
+      "resource": {
+        "Bucket": "w1-attendance-test",
+        "Key": "reports/w1-test.csv"
+      },
+      "status": "SUCCESS",
+      "requestId": "6MGQBDYEK4TSWPDW"
+    },
+    {
+      "at": "2026-12-31T14:26:49.141978+00:00",
+      "service": "s3",
+      "operation": "delete_bucket",
+      "resource": {
+        "Bucket": "w1-attendance-test"
+      },
+      "status": "SUCCESS",
+      "requestId": "NQJHTEJGH7CX2YVM"
+    },
+    {
+      "at": "2026-12-31T14:26:51.424628+00:00",
+      "service": "cognito-idp",
+      "operation": "delete_user_pool_domain",
+      "resource": {
+        "Domain": "us-east-1twvo3cux4",
+        "UserPoolId": "us-east-1_TwVO3CUx4"
+      },
+      "status": "SUCCESS",
+      "requestId": "aa32ab55-e8e8-4d7b-b9ce-69c8df67d54b"
+    },
+    {
+      "at": "2026-12-31T14:26:53.168919+00:00",
+      "service": "cognito-idp",
+      "operation": "delete_user_pool_client",
+      "resource": {
+        "UserPoolId": "us-east-1_TwVO3CUx4",
+        "ClientId": "5k0mje3vkdltho3ria0h6nf941"
+      },
+      "status": "SUCCESS",
+      "requestId": "ca32bef3-6214-4fa8-98f7-e2ee89effd69"
+    },
+    {
+      "at": "2026-12-31T14:26:54.150595+00:00",
+      "service": "cognito-idp",
+      "operation": "update_user_pool",
+      "resource": {
+        "UserPoolId": "us-east-1_TwVO3CUx4",
+        "DeletionProtection": "INACTIVE"
+      },
+      "status": "SUCCESS",
+      "requestId": "5162c15e-2b85-4037-b441-09d9318f170a"
+    },
+    {
+      "at": "2026-12-31T14:26:55.628928+00:00",
+      "service": "cognito-idp",
+      "operation": "delete_user_pool",
+      "resource": {
+        "UserPoolId": "us-east-1_TwVO3CUx4"
+      },
+      "status": "SUCCESS",
+      "requestId": "b0d2d8ef-1780-40b1-b3aa-707d1da4d3cf"
+    },
+    {
+      "at": "2026-12-31T14:26:56.802820+00:00",
+      "service": "sns",
+      "operation": "delete_topic",
+      "resource": {
+        "TopicArn": "arn:aws:sns:us-east-1:511321204334:rfid-qr-attendance-late-alerts"
+      },
+      "status": "SUCCESS",
+      "requestId": "26b5ecfc-2de4-5742-a0de-8f4c45953b3c"
+    },
+    {
+      "at": "2026-12-31T14:26:58.017249+00:00",
+      "service": "sns",
+      "operation": "delete_topic",
+      "resource": {
+        "TopicArn": "arn:aws:sns:us-east-1:511321204334:w1-attendance-report"
+      },
+      "status": "SUCCESS",
+      "requestId": "389cafbb-736d-5401-801d-cc0b1b1f9c5d"
+    },
+    {
+      "at": "2026-12-31T14:26:58.998392+00:00",
+      "service": "iot",
+      "operation": "detach_thing_principal",
+      "resource": {
+        "thingName": "rfid-qr-attendance-reader-01",
+        "principal": "arn:aws:iot:us-east-1:511321204334:cert/ffd0bff16ca91b5da2b305fcbb00d84b17e3d1623c314e4380254ea56859f97b"
+      },
+      "status": "SUCCESS",
+      "requestId": "32824f5a-674e-4b45-b7ea-21e3e06f3efb"
+    },
+    {
+      "at": "2026-12-31T14:26:59.928820+00:00",
+      "service": "iot",
+      "operation": "detach_policy",
+      "resource": {
+        "policyName": "rfid-qr-attendance-reader-policy",
+        "target": "arn:aws:iot:us-east-1:511321204334:cert/ffd0bff16ca91b5da2b305fcbb00d84b17e3d1623c314e4380254ea56859f97b"
+      },
+      "status": "SUCCESS",
+      "requestId": "e67ea459-f1b8-44a1-8823-85b0da67b86a"
+    },
+    {
+      "at": "2026-12-31T14:27:00.895268+00:00",
+      "service": "iot",
+      "operation": "update_certificate",
+      "resource": {
+        "certificateId": "ffd0bff16ca91b5da2b305fcbb00d84b17e3d1623c314e4380254ea56859f97b",
+        "newStatus": "INACTIVE"
+      },
+      "status": "SUCCESS",
+      "requestId": "5e51ac0d-0421-4934-9edc-163ea5266753"
+    },
+    {
+      "at": "2026-12-31T14:27:01.732902+00:00",
+      "service": "iot",
+      "operation": "delete_certificate",
+      "resource": {
+        "certificateId": "ffd0bff16ca91b5da2b305fcbb00d84b17e3d1623c314e4380254ea56859f97b"
+      },
+      "status": "SUCCESS",
+      "requestId": "106252cb-e05f-44ef-8af8-1c867d25a48c"
+    },
+    {
+      "at": "2026-12-31T14:27:03.546991+00:00",
+      "service": "iot",
+      "operation": "delete_policy",
+      "resource": {
+        "policyName": "rfid-qr-attendance-reader-policy"
+      },
+      "status": "SUCCESS",
+      "requestId": "b0a17362-4a5d-45ba-b4bc-25fdb3f9aed3"
+    },
+    {
+      "at": "2026-12-31T14:27:04.433726+00:00",
+      "service": "iot",
+      "operation": "delete_thing",
+      "resource": {
+        "thingName": "rfid-qr-attendance-reader-01"
+      },
+      "status": "SUCCESS",
+      "requestId": "4be2544d-5eb1-412c-be1c-4b63b81489c3"
+    },
+    {
+      "at": "2026-12-31T14:27:05.275142+00:00",
+      "service": "logs",
+      "operation": "delete_log_group",
+      "resource": {
+        "logGroupName": "/aws/lambda/rfid-qr-attendance-processor"
+      },
+      "status": "SUCCESS",
+      "requestId": "ba3a340c-68a5-4d62-be53-4126e1ec2a01"
+    },
+    {
+      "at": "2026-12-31T14:27:06.204083+00:00",
+      "service": "logs",
+      "operation": "delete_log_group",
+      "resource": {
+        "logGroupName": "/aws/lambda/rfid-qr-admin-api"
+      },
+      "status": "SUCCESS",
+      "requestId": "c1073634-a6ab-48be-b45e-2cffda22899d"
+    },
+    {
+      "at": "2026-12-31T14:27:07.064732+00:00",
+      "service": "logs",
+      "operation": "delete_log_group",
+      "resource": {
+        "logGroupName": "/aws/lambda/rfid-qr-monthly-report"
+      },
+      "status": "SUCCESS",
+      "requestId": "ed194f71-1ba0-471d-9ead-af6b09634ce1"
+    },
+    {
+      "at": "2026-12-31T14:27:07.970389+00:00",
+      "service": "logs",
+      "operation": "delete_log_group",
+      "resource": {
+        "logGroupName": "/aws/lambda/w1-attendance-test"
+      },
+      "status": "SUCCESS",
+      "requestId": "85673850-c6e3-4278-bf28-c1f141229a75"
+    }
+  ],
+  "finishedAt": "2026-12-31T14:27:08.939845+00:00"
+}
