@@ -1,104 +1,129 @@
 # Hệ thống chấm công bằng thẻ RFID/QR và IoT
 
-Đề tài mô phỏng hệ thống chấm công bằng đầu đọc thẻ RFID hoặc mã QR gửi sự kiện quét lên AWS qua MQTT. Hệ thống ghi nhận lượt quét theo ca làm, xác định đi muộn, cho phép quản trị viên tra cứu theo nhân viên và khoảng ngày, đồng thời xuất báo cáo CSV hàng tháng.
+Đồ án cuối kỳ học phần **Điện toán đám mây**, xây dựng hệ thống chấm công tập trung theo kiến trúc serverless trên Amazon Web Services (AWS). Đầu đọc RFID/QR được mô phỏng bằng Python; dữ liệu được gửi qua MQTT đến AWS để xử lý, lưu trữ, tra cứu, xuất báo cáo và gửi cảnh báo.
 
-## Mục tiêu Phase 1 (Tuần 1)
+**Trạng thái: Đã hoàn thành dự án.** Hệ thống đã được triển khai và kiểm thử trên AWS Academy Learner Lab. Ngày **31/12/2026**, nhóm đã sao lưu và dọn tài nguyên dự án; các endpoint demo cũ không còn hoạt động. Có thể xem video hoặc triển khai lại theo hướng dẫn bên dưới.
 
-- Tìm hiểu vai trò, dữ liệu vào/ra và kiểm chứng kết nối thực tế của 6 dịch vụ AWS trên **AWS Academy Learner Lab**.
-- Thiết kế kiến trúc tổng thể và luồng xử lý sự kiện quét thẻ, tra cứu và xuất báo cáo.
-- Kiểm tra môi trường AWS (`us-east-1`, Default VPC, `LabRole`) và thiết lập bucket S3 lưu báo cáo có chặn truy cập công khai và gắn tag `Project`/`Owner`.
+## Video demo và báo cáo
+
+- **Video:** [Xem demo trên Google Drive](https://drive.google.com/file/d/1XJxug_MZ_UlNXx6vouzSH7-3xnJ5-8LZ/view?usp=drive_link).
+- **Thông tin video:** [report/demo-video-link.md](report/demo-video-link.md).
+- **Báo cáo cuối kỳ:** [Hệ thống chấm công bằng thẻ RFID/QR và IoT](report/Hệ%20thống%20chấm%20công%20bằng%20thẻ%20RFIDQR%20và%20IoT.docx).
+- **Kết quả kiểm thử và minh chứng:** [Tổng hợp kiểm thử](docs/test-results.md) · [Minh chứng tuần 4](docs/evidence/week-4/README.md).
 
 ## Thành viên
 
-| Thành viên | Họ và tên | Mã số sinh viên |
+| Thành viên | Họ và tên | MSSV |
 | --- | --- | --- |
-| Thành viên 1 (TV1) | Nguyễn Đức Học | 24162039 |
-| Thành viên 2 (TV2) | Lê Đặng Hoàng Anh | 24162006 |
+| TV1 | Nguyễn Đức Học | 24162039 |
+| TV2 | Lê Đặng Hoàng Anh | 24162006 |
 
-## Tóm tắt vai trò các dịch vụ AWS
+Chi tiết công việc và đóng góp được ghi trong [worklog](docs/worklog/) và các pull request của repository.
 
-Hệ thống được xây dựng trên **6 dịch vụ AWS cốt lõi từ Tuần 1** (IoT Core, Lambda, DynamoDB, API Gateway, S3, SNS), và ở **Tuần 3** được bổ sung thêm **Amazon Cognito** cho chức năng xác thực và bảo vệ API quản trị. Chi tiết đối chiếu 6 dịch vụ ban đầu được tổng hợp trong [docs/services-summary.md](docs/services-summary.md).
+<a id="kế-hoạch-tuần-2"></a>
+<a id="phần-triển-khai-tiếp-theo"></a>
 
-| Dịch vụ | Vai trò trong hệ thống | Dữ liệu nhận và gửi |
-| --- | --- | --- |
-| **AWS IoT Core** | Tiếp nhận lượt quét từ đầu đọc mô phỏng qua MQTT trên TLS. | Nhận JSON gồm `eventId`, `deviceId`, `credentialType`, `credentialId`, `scannedAt` trên topic `attendance/scans`; IoT Rule chuyển sự kiện tới Lambda chấm công. |
-| **AWS Lambda** | Chạy ba hàm chấm công (`attendance`), API quản trị (`admin_api`) và báo cáo tháng (`monthly_report`). | `attendance` tra thẻ, xử lý ca/ngày lễ/chống trùng, ghi DynamoDB và gửi SNS khi cần; `admin_api` tra cứu và gọi `monthly_report` tạo CSV trên S3. |
-| **Amazon DynamoDB** | Lưu ánh xạ thẻ–nhân viên, thông tin ca làm và bản ghi chấm công. | Nhận yêu cầu đọc/ghi từ Lambda; trả thông tin thẻ, ca làm và dữ liệu chấm công theo bộ lọc/kỳ. |
-| **Amazon API Gateway** | Cung cấp endpoint HTTPS cho trang quản trị (`GET /admin`), tra cứu (`GET /attendance`) và xuất báo cáo (`POST /reports/monthly`), kèm JWT Authorizer bảo vệ API. | Route dữ liệu nhận `Authorization: Bearer <access_token>`; JWT authorizer kiểm tra token và scope trước khi chuyển yêu cầu sang `admin_api`. Route `GET /admin` công khai để tải giao diện đăng nhập. |
-| **Amazon Cognito** *(bổ sung Tuần 3)* | Quản lý danh tính quản trị viên và phát hành JWT qua Authorization Code + PKCE cho dashboard. | Xác thực người dùng qua Hosted UI, trả authorization code/token cho `admin/index.html` và cung cấp issuer/JWKS cho API Gateway JWT Authorizer. |
-| **Amazon S3** | Lưu giao diện quản trị (`admin/index.html`) và tệp báo cáo CSV hàng tháng trong bucket riêng tư. | Nhận nội dung CSV từ `monthly_report` tại `reports/YYYY-MM/attendance.csv` và cung cấp presigned URL tải về cho quản trị viên đã xác thực. |
-| **Amazon SNS** | Gửi email cảnh báo tiếng Việt cho quản trị viên khi có nhân viên đi muộn hoặc quét thẻ lỗi/vô hiệu hóa. | Nhận thông điệp từ `lambda/attendance.py` qua `LATE_ALERT_TOPIC_ARN` và gửi email tới các subscriber đã xác nhận. |
+## Chức năng đã hoàn thành
+
+- **Mô phỏng đầu đọc RFID/QR:** Gửi lượt quét bằng dòng lệnh hoặc giao diện web cục bộ; mỗi sự kiện có mã định danh để đối chiếu kết quả trên AWS.
+- **Chấm công theo ca:** Xác định ca sáng/chiều và trạng thái đúng giờ, đi muộn theo múi giờ Việt Nam (UTC+7).
+- **Xử lý trường hợp đặc biệt:** Từ chối dữ liệu không hợp lệ, thẻ không tồn tại hoặc bị vô hiệu hóa; xử lý ngoài ca, ngày lễ và chống ghi nhận trùng trong cùng ngày/ca, kể cả đổi RFID sang QR của cùng nhân viên.
+- **Quản trị có xác thực:** Đăng nhập/đăng xuất qua Cognito; API được bảo vệ bằng JWT và scope tương ứng.
+- **Tra cứu chấm công:** Chọn tháng, tìm nhân viên, lọc trạng thái và phương thức RFID/QR trên dashboard.
+- **Báo cáo tháng:** Tạo, xem trước và tải CSV 7 cột từ S3 riêng tư qua liên kết có hiệu lực 5 phút; hỗ trợ tháng không có dữ liệu.
+- **Cảnh báo email:** Gửi SNS khi có bản ghi đi muộn mới hoặc phát hiện thẻ không tồn tại/bị vô hiệu hóa.
+- **Theo dõi xử lý:** Ghi log JSON trên CloudWatch để đối chiếu sự kiện, bản ghi, thông báo và báo cáo.
 
 ## Kiến trúc hệ thống
 
-- Tài liệu thiết kế luồng chấm công, xác thực Cognito, tra cứu, báo cáo CSV và cảnh báo SNS: [docs/architecture.md](docs/architecture.md)
-- Sơ đồ kiến trúc tổng thể: [docs/architecture.drawio.png](docs/architecture.drawio.png) · [File nguồn draw.io](docs/architecture.drawio)
-- Sơ đồ Mermaid và ví dụ dữ liệu mẫu: [docs/services-summary.md#ba-luồng-hệ-thống](docs/services-summary.md#ba-luồng-hệ-thống)
+![Kiến trúc hệ thống chấm công RFID/QR trên AWS](docs/architecture.drawio.png)
 
-## Nền tảng AWS đã thiết lập (Tuần 1)
+**Luồng chấm công:** Đầu đọc mô phỏng → MQTT trên TLS → IoT Core → IoT Rule → Lambda chấm công → DynamoDB; các trường hợp cần cảnh báo được gửi qua SNS.
 
-Chi tiết kiểm tra và giới hạn Learner Lab xem tại [docs/aws-setup.md](docs/aws-setup.md) và [infra/README.md](infra/README.md).
+**Luồng quản trị:** Trình duyệt → Cognito → API Gateway với JWT Authorizer → Lambda quản trị → DynamoDB hoặc Lambda báo cáo → S3. Trang đăng nhập được tải qua `GET /admin`; hai API dữ liệu yêu cầu access token và scope.
 
-- **Region:** `us-east-1` (N. Virginia)
-- **Mạng & IAM:** Sử dụng Default VPC (`vpc-0bda5ccd0eab34c06`, CIDR `172.31.0.0/16`) và IAM Role có sẵn `LabRole`.
-- **S3 Bucket báo cáo:**
-  - Bucket `w1-attendance-test` tại `us-east-1` dùng kiểm thử lưu CSV mẫu `reports/w1-test.csv` (W1-01/W1-03).
-  - Bucket `w1-attendance-reports-1210` tại `us-east-1` được tạo/kiểm tra tự động bằng script [infra/setup_s3.py](infra/setup_s3.py): bật đủ 4 cờ **Block Public Access** và gắn tag `Project=RFID-QR-Attendance`, `Owner=cloud-attendance-team`.
-- **Thử nghiệm 6 dịch vụ:** Nhóm đã chạy thử thành công kết nối mẫu cho cả 6 dịch vụ trên Learner Lab (`docs/services-tv1.md`, `docs/services-tv2.md`, minh chứng tại `docs/evidence/week-1/`).
-
-## Kết quả triển khai và kiểm thử Tuần 2
-
-- **Luồng chấm công:** `reader/reader.py` gửi bản tin RFID/QR qua MQTT topic `attendance/scans`. IoT Rule `attendance_scans_to_lambda` gọi Lambda `rfid-qr-attendance-processor`, tra `AttendanceCredentials` và ghi `AttendanceRecords` theo `monthKey` và `recordKey`. Lambda xử lý đúng giờ, đi muộn, quét trùng, mã không tồn tại, ngoài ca và thẻ vô hiệu hóa.
-- **Báo cáo tháng:** Lambda `rfid-qr-monthly-report` tạo CSV 7 cột từ `AttendanceRecords`. Trên Learner Lab của TV1, báo cáo được lưu trong bucket riêng tư `rfid-qr-attendance-reports` tại `reports/YYYY-MM/attendance.csv`. Kiểm thử tháng `2026-12` có 11 bản ghi và tháng `2026-01` rỗng vẫn tạo CSV chỉ có hàng tiêu đề.
-- **Minh chứng:** [Kết quả TC-01 đến TC-08 và luồng MQTT](docs/test-results.md) · [Ảnh tuần 2](docs/evidence/week-2/) · [Worklog tuần 2](docs/worklog/worklog-week-2.md).
-
-Bucket `w1-attendance-test` và `w1-attendance-reports-1210` ở mục Tuần 1 là tài nguyên thử nghiệm được ghi nhận trước đó. Bucket `rfid-qr-attendance-reports` là tài nguyên TV1 dùng cho kiểm thử báo cáo Tuần 2.
-
-## Kết quả triển khai và kiểm thử Tuần 3
-
-Đã hoàn thành các hạng mục **W3-01 đến W3-09**: API và trang quản trị, bảo vệ API, cảnh báo SNS, kiểm thử tích hợp, xử lý ngày lễ và cập nhật tài liệu kiến trúc. TV1 triển khai và nghiệm thu trên Learner Lab của TV1; TV2 phát triển chức năng và bổ sung minh chứng trên Learner Lab của TV2.
-
-- **API và trang quản trị (W3-02, W3-03; issue #17, #18):**
-  - Tra cứu chấm công theo tháng, tìm nhân viên, lọc trạng thái và phương thức RFID/QR; hỗ trợ tháng không có dữ liệu.
-  - Tạo, xem trước và tải CSV 7 cột từ S3 riêng tư bằng presigned URL có hiệu lực 5 phút; đối chiếu dữ liệu với DynamoDB.
-
-- **Đăng nhập Cognito & Bảo vệ API ([W3-04], Issue #19):**
-  - Giao diện quản trị [`admin/index.html`](admin/index.html) (Material Design 3) tích hợp đăng nhập **Amazon Cognito** theo chuẩn **Authorization Code + PKCE** (`oidc-client-ts`), tự động đính kèm `Authorization: Bearer <token>` khi gọi API.
-  - API Gateway HTTP API gắn **JWT Authorizer** trỏ về Cognito User Pool: giữ `GET /admin` ở chế độ công khai (`NONE`) để tải trang đăng nhập, bảo vệ `GET /attendance` bằng scope `attendance-api/attendance.read` và `POST /reports/monthly` bằng scope `attendance-api/reports.write`; CORS cho phép header `Content-Type, Authorization`.
-  - Kiểm thử giao diện đăng nhập/đăng xuất và hai API bằng Postman: token hợp lệ đủ scope trả `200`, thiếu/sai/hết hạn token trả `401`, thiếu scope trả `403`.
-  - Script [`lambda/setup_admin_api_monthly_report.py`](lambda/setup_admin_api_monthly_report.py) hỗ trợ tạo/cập nhật JWT Authorizer và giữ nguyên cấu hình bảo vệ route khi triển khai lại. Chi tiết đặc tả tại [docs/api.md](docs/api.md).
-- **Cảnh báo SNS và theo dõi CloudWatch (W3-01, W3-05, W3-07; issue #16, #20, #56):**
-  - Lambda `rfid-qr-attendance-processor` gửi email SNS khi ghi nhận lượt `LATE` mới và khi gặp thẻ không tồn tại (`UNKNOWN_CREDENTIAL`) hoặc bị vô hiệu hóa (`INACTIVE_CREDENTIAL`), đồng thời ghi log JSON có cấu trúc lên CloudWatch.
-  - Đối chiếu các lượt kiểm thử qua eventId, Request ID và recordKey giữa CloudWatch, DynamoDB, email SNS, trang admin và CSV. Phương pháp dùng reader, MQTT mô phỏng hoặc Lambda Test được ghi trong từng bộ minh chứng.
-- **Xử lý ngày lễ và ca biên (W3-08; issue #57):**
-  - Cấu hình `HOLIDAY_DATES` (`YYYY-MM-DD`, phân cách bằng dấu phẩy) trong [`lambda/attendance.py`](lambda/attendance.py): lượt quét hợp lệ trong ca vào ngày lễ trả về `HOLIDAY`, không ghi `AttendanceRecords` và không gửi SNS đi muộn. Chi tiết quy tắc và bảng mốc thời gian xem tại [docs/shift-comparison.md](docs/shift-comparison.md).
-  - TV1 hoàn thành **12/12 ca bằng Lambda Test trên AWS Console**: ngày lễ, chuyển ngày/tháng UTC+7, quét trùng sau 5 giây, trước/đúng 06:00 và 12:00, cùng kiểm tra SNS đi muộn ngày thường. DynamoDB giữ nguyên bản ghi đầu khi quét trùng; email SNS khớp ca thử.
-- **Hướng dẫn và tài liệu (W3-06, W3-09; issue #21, #58):**
-  - Hoàn thiện [hướng dẫn triển khai lại trên Learner Lab](infra/README.md), [bảng so sánh ca làm](docs/shift-comparison.md), tài liệu và sơ đồ kiến trúc với Cognito/JWT authorizer; phân biệt sáu dịch vụ ban đầu với Cognito được bổ sung ở tuần 3.
-- **Kết quả và worklog:** [Kết quả kiểm thử](docs/test-results.md) · [Minh chứng tuần 3](docs/evidence/week-3/) · [Worklog tuần 3 — TV1 và TV2](docs/worklog/worklog-week-3.md).
-
-## Cấu trúc dự án
-
-| Đường dẫn | Nội dung |
+| Dịch vụ | Vai trò |
 | --- | --- |
-| [`reader/`](reader/) | Vị trí mã Python mô phỏng đầu đọc RFID/QR. |
-| [`lambda/`](lambda/) | Vị trí ba hàm Python xử lý chấm công, tra cứu và báo cáo. |
-| [`admin/`](admin/) | Vị trí giao diện web quản trị. |
-| [`infra/`](infra/) | Script thiết lập hạ tầng AWS ([`setup_s3.py`](infra/setup_s3.py), [`README.md`](infra/README.md)). |
-| [`docs/`](docs/) | Tài liệu kỹ thuật, worklog và minh chứng thử nghiệm. |
+| AWS IoT Core | Nhận bản tin JSON trên topic `attendance/scans` và chuyển đến Lambda qua IoT Rule. |
+| AWS Lambda | Chạy ba hàm: `attendance`, `admin_api` và `monthly_report`. |
+| Amazon DynamoDB | Lưu thông tin nhân viên/thẻ trong `AttendanceCredentials` và lượt chấm công trong `AttendanceRecords`. |
+| Amazon API Gateway | Cung cấp HTTP API cho giao diện quản trị, tra cứu và xuất báo cáo; kiểm soát truy cập bằng JWT Authorizer. |
+| Amazon Cognito | Xác thực quản trị viên qua Authorization Code + PKCE, cung cấp token cho dashboard. |
+| Amazon S3 | Lưu tệp HTML quản trị và CSV trong bucket riêng tư. Lambda trả HTML qua API; không sử dụng S3 website hosting. |
+| Amazon SNS | Gửi email cảnh báo đi muộn và thẻ không hợp lệ. |
+| Amazon CloudWatch | Lưu nhật ký và hỗ trợ kiểm tra luồng xử lý. |
 
-<a id="phần-triển-khai-tiếp-theo"></a>
+Hệ thống sử dụng sáu dịch vụ cốt lõi ban đầu (IoT Core, Lambda, DynamoDB, API Gateway, S3, SNS), bổ sung Cognito cho xác thực và CloudWatch cho nhật ký. Xem [thiết kế kiến trúc](docs/architecture.md) và [sơ đồ draw.io](docs/architecture.drawio).
 
-## Triển khai lại hệ thống trên Learner Lab
+## Quy tắc chấm công và API
 
-Làm theo [infra/README.md](infra/README.md) theo thứ tự: credentials → S3/DynamoDB → SNS → Lambda chấm công → IoT Core → API Gateway/Cognito → admin và CSV. Hướng dẫn có cách triển khai Lab mới, cập nhật code trên Lab hiện có, cấu hình public App Client/PKCE, JWT authorizer và hai scope API.
+| Ca làm | Khoảng nhận chấm công (UTC+7) | Hạn đúng giờ |
+| --- | --- | --- |
+| Sáng | Từ 06:00 đến trước 11:00 | Đến hết thời điểm 07:05:00 |
+| Chiều | Từ 12:00 đến trước 17:00 | Đến hết thời điểm 13:05:00 |
 
-Dashboard đăng nhập Cognito, các API được bảo vệ theo scope, tra cứu chấm công, xuất/xem trước/tải CSV, SNS cảnh báo đi muộn/thẻ lỗi và xử lý ngày lễ đã có kết quả nghiệm thu trong [docs/test-results.md](docs/test-results.md). Xuất báo cáo tháng trả presigned URL về dashboard; SNS hiện dùng cho các cảnh báo chấm công.
+Sau hạn đúng giờ và còn trong ca, lượt quét được phân loại `LATE`. Mỗi nhân viên có một bản ghi cho mỗi ngày/ca; lượt trùng trả `DUPLICATE` và giữ nguyên bản ghi đầu tiên. Ngày lễ được cấu hình bằng `HOLIDAY_DATES`; lượt quét hợp lệ trong ca vào ngày lễ trả `HOLIDAY`, không ghi công và không gửi SNS đi muộn.
 
-## Tài liệu tham khảo nhanh
+| Route | Chức năng | Bảo vệ |
+| --- | --- | --- |
+| `GET /admin` | Tải giao diện đăng nhập/quản trị | Công khai để tải HTML; dữ liệu được lấy qua API có xác thực. |
+| `GET /attendance?month=YYYY-MM` | Tra cứu bản ghi theo tháng | JWT và scope `attendance-api/attendance.read`. |
+| `POST /reports/monthly` | Tạo báo cáo CSV và lấy liên kết tải | JWT và scope `attendance-api/reports.write`. |
 
-- [Tổng hợp 6 dịch vụ AWS](docs/services-summary.md) · [Báo cáo TV1](docs/services-tv1.md) · [Báo cáo TV2](docs/services-tv2.md)
-- [Kiến trúc hệ thống](docs/architecture.md) · [Đặc tả API & xác thực JWT](docs/api.md) · [Đối chiếu ca làm & ngày lễ](docs/shift-comparison.md) · [Thiết lập môi trường AWS](docs/aws-setup.md)
-- [Worklog Tuần 1](docs/worklog/worklog-week-1.md) · [Minh chứng Tuần 1](docs/evidence/week-1/)
-- [Kết quả kiểm thử](docs/test-results.md) · [Worklog Tuần 2](docs/worklog/worklog-week-2.md) · [Minh chứng Tuần 2](docs/evidence/week-2/)
-- [Worklog Tuần 3 — TV1 và TV2](docs/worklog/worklog-week-3.md) · [Minh chứng Tuần 3](docs/evidence/week-3/) · [Bảng so sánh ca làm](docs/shift-comparison.md)
+Chi tiết: [Thiết kế dữ liệu](docs/data-design.md) · [Quy tắc ca làm và ngày lễ](docs/shift-comparison.md) · [Đặc tả API](docs/api.md).
+
+## Kết quả kiểm thử
+
+Các kết quả dưới đây là những lần kiểm thử đã lưu trong hồ sơ dự án, trước khi dọn tài nguyên:
+
+| Phạm vi | Kết quả và minh chứng |
+| --- | --- |
+| Kiểm thử tự động cục bộ | 51 test và 19 subtest đạt tại commit được ghi trong [kết quả hồi quy W4-01](docs/evidence/week-4/tv1-w4-01-test-results.md). |
+| Hồi quy qua MQTT trên AWS | 18/18 ca đạt, gồm ca biên, ngày lễ, quét trùng, thiếu trường và chuyển ngày/tháng. Trường thời gian nghiệp vụ trong các payload này được mô phỏng. |
+| Đầu đọc theo giờ thực | 6 lượt RFID/QR và CLI ngày 28/12/2026, đối chiếu CloudWatch và DynamoDB; có ảnh email thực nhận cho ca đi muộn và thẻ bị khóa. Xem [kiểm thử đầu đọc](docs/evidence/week-4/tv1-w4-07-test-results.md). |
+| API và xác thực | Kiểm tra token hợp lệ đủ scope trả `200`; thiếu/sai/hết hạn token trả `401`; thiếu scope trả `403`. Xem [kết quả kiểm thử](docs/test-results.md). |
+| Dashboard và CSV | Kiểm tra tìm kiếm, bộ lọc, tháng rỗng, xem trước/tải CSV và đối chiếu dữ liệu nguồn. Xem [minh chứng tuần 3](docs/evidence/week-3/). |
+| Dọn tài nguyên | Xác nhận 23 tài nguyên trong danh sách kiểm tra không còn tồn tại; giữ tài nguyên dùng chung của Lab. Xem [nhật ký và ảnh sau dọn](docs/evidence/week-4/cleanup-20261231/README.md). |
+
+Các kết quả phân biệt kiểm thử offline, Lambda Test, MQTT có thời gian mô phỏng và lượt quét theo đồng hồ thật. Không coi thông báo gửi MQTT thành công là bằng chứng Lambda đã ghi nhận chấm công.
+
+## Triển khai lại và chạy thử
+
+Môi trường sử dụng **Python 3.12**, AWS Academy Learner Lab tại **`us-east-1`** và IAM Role có sẵn **`LabRole`**. Do tài nguyên cũ đã được xóa, cần tạo lại tài nguyên và cập nhật endpoint, certificate, tên bucket, API và cấu hình Cognito trước khi chạy.
+
+1. Làm theo [hướng dẫn triển khai toàn hệ thống](infra/README.md): credentials → S3/DynamoDB → SNS → Lambda chấm công → IoT Core → API Gateway/Cognito → giao diện và báo cáo.
+2. Cấu hình đầu đọc theo [reader/README.md](reader/README.md), cập nhật thông tin thiết bị và chứng chỉ mới. Chạy từ thư mục gốc dự án:
+
+   ```powershell
+   .\.venv\Scripts\python.exe -X utf8 reader/local_server.py
+   ```
+
+3. Mở `http://127.0.0.1:8765`, chọn nhân viên và phương thức RFID/QR để gửi lượt quét. Đối chiếu `eventId` với CloudWatch/DynamoDB, sau đó đăng nhập trang quản trị ở URL của lần triển khai mới để tra cứu hoặc xuất CSV.
+
+Giao diện local dùng giờ hiện tại của máy và chỉ xác nhận việc gửi MQTT; kết quả nghiệp vụ được xử lý trên AWS. Credentials, private key và mật khẩu phải được lưu riêng, không đưa vào Git.
+
+## Cấu trúc repository
+
+| Thư mục | Nội dung |
+| --- | --- |
+| [reader/](reader/) | Chương trình đầu đọc mô phỏng, web local và MQTT client. |
+| [lambda/](lambda/) | Các hàm chấm công, API quản trị và báo cáo tháng. |
+| [admin/](admin/) | Giao diện quản trị tích hợp Cognito. |
+| [infra/](infra/) | Script và hướng dẫn triển khai, dữ liệu thử, công cụ kiểm tra AWS. |
+| [tests/](tests/) | Kiểm thử tự động cho nghiệp vụ, báo cáo, cấu hình triển khai và reader local. |
+| [docs/](docs/) | Kiến trúc, API, thiết kế dữ liệu, worklog và minh chứng. |
+| [report/](report/) | Báo cáo cuối kỳ và liên kết video demo. |
+
+## Phạm vi và hướng phát triển
+
+Dự án sử dụng đầu đọc mô phỏng và dữ liệu thử, chưa tích hợp thiết bị RFID/camera QR vật lý, tính lương hoặc đầy đủ nghiệp vụ giờ vào/giờ ra. Việc tra thẻ hiện dùng DynamoDB Scan, phù hợp bộ dữ liệu mẫu; cần tối ưu cấu trúc tra cứu khi mở rộng. Kết quả kiểm thử hiện có chưa đánh giá tải lớn hoặc vận hành liên tục trong doanh nghiệp.
+
+Hướng phát triển gồm tích hợp đầu đọc thực tế, lưu tạm và gửi lại khi mất kết nối, bổ sung chấm công giờ ra, quản lý nghỉ phép và kiểm thử nhiều thiết bị đồng thời.
+
+## Tài liệu bổ sung
+
+- [Kiến trúc hệ thống](docs/architecture.md) · [API và xác thực](docs/api.md) · [Thiết kế dữ liệu](docs/data-design.md).
+- [Hướng dẫn triển khai](infra/README.md) · [Hướng dẫn reader](reader/README.md) · [Chi phí và dọn tài nguyên](docs/cost-cleanup.md).
+- [Worklog tuần 1](docs/worklog/worklog-week-1.md) · [Tuần 2](docs/worklog/worklog-week-2.md) · [Tuần 3](docs/worklog/worklog-week-3.md) · [Tuần 4](docs/worklog/worklog-week-4.md).
+- [Báo cáo tuần 4](docs/report-week-4.md) · [AI prompt tuần 4](docs/ai-prompt-week-4.md).
+- [Minh chứng tuần 1](docs/evidence/week-1/) · [Tuần 2](docs/evidence/week-2/) · [Tuần 3](docs/evidence/week-3/) · [Tuần 4](docs/evidence/week-4/README.md).
