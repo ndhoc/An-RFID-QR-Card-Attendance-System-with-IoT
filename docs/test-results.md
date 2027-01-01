@@ -295,3 +295,19 @@ Kiểm tra chỉ đọc bằng credentials project đã cập nhật, không dep
 - CloudWatch còn 24 log sự kiện, gồm đúng 12 kết quả kết thúc với eventId, status, Request ID và SNS MessageId khớp bộ Console phía trên. Topic SNS tồn tại, có một email subscription đã xác nhận. Việc nhận email thực tế đã được chụp ở lượt Console, không gửi email mới trong lần kiểm tra lại này.
 - Chạy test trên bản sao tạm của đúng commit trên, không đổi nhánh hay ghi đè working tree: `python -m unittest discover -s tests -v` đạt **20/20** test chấm công; `python -m pytest -q -p no:cacheprovider tests` đạt **39 passed, 19 subtests passed** cho toàn bộ thư mục tests.
 - Tất cả 18 đường dẫn minh chứng trong phần W3-08 đều tồn tại. Hai checklist TV1 trên GitHub vẫn chưa được tích; tài liệu và ảnh minh chứng đang ở working tree, chưa được commit/push trong đợt thực hiện này.
+
+## W4-01 — Hồi quy luồng điểm danh (#22), ngày 28/12/2026
+
+Kiểm thử trên Lab chính TV1, Account `511321204334`, Region `us-east-1`, commit `45d4623`. Lambda chấm công khớp mã nguồn sau chuẩn hóa ký tự xuống dòng Windows/Linux. Không đổi cấu hình hoặc triển khai lại Lambda.
+
+| Phương pháp | Phạm vi | Kết quả |
+|---|---|---|
+| Offline, AWS được mock | Toàn bộ `tests/` | 51 passed, 19 subtests passed |
+| MQTT đến AWS, **scannedAt MÔ PHỎNG** | 18 ca biên ca, ngày lễ, chuyển ngày/tháng, thiếu trường, trùng | 18/18 PASS |
+| Tái sử dụng #73, đồng hồ thật | 6 lượt RFID/QR, thẻ bị khóa, mã không tồn tại, trùng, reader CLI | PASS theo minh chứng #73, không tính là lượt mới |
+
+Chi tiết expected/actual của từng ca, UTC và UTC+7, eventId/Request ID và bản ghi DynamoDB nằm trong [báo cáo hồi quy](evidence/week-4/tv1-w4-01-test-results.md) và [JSON AWS](evidence/week-4/tv1-w4-01-regression.json). [Tóm tắt kiểm thử offline](evidence/week-4/tv1-w4-01-offline-tests.txt) ghi lệnh và kết quả đã quan sát.
+
+Các ca mới chạy từ 09:15:04 đến 09:18:39 UTC+7 ngày 28/12/2026, dùng các ngày **mô phỏng** của tháng 01 và 03/2027. Ngày giờ mô phỏng là trường dữ liệu đầu vào, không phải thời điểm gửi thật. DynamoDB ghi đúng 9 bản ghi mới cho emp-004. Quét trùng giữ lượt đầu, ngày lễ và thiếu trường không ghi công. Bốn ca LATE có mã SNS, chưa đối chiếu email của bốn lượt mới. [Email #73](evidence/week-4/tv1-w4-07-test-results.md) thuộc lượt kiểm thử #73 tương ứng.
+
+Đã [đọc lại hai bản ghi #73](evidence/week-4/tv1-w4-01-reused-evidence.json) và xác nhận eventId, checkIn, status còn nguyên. Các ảnh CloudWatch, DynamoDB, admin và email #73 được dẫn lại trong báo cáo, không sao chép thành minh chứng mới. Không phát hiện lỗi chặn demo trong các ca đã thử. Giữ dữ liệu thử để đối chiếu, không xóa trong phiên này.

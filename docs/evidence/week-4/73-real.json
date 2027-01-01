@@ -1,0 +1,41 @@
+{
+  "mode": "live local UI, real time",
+  "cloudWatch": [
+    {
+      "eventId": "91d894d1-5015-416f-be31-74993030162a",
+      "deviceId": "rfid-qr-attendance-reader-01",
+      "requestId": "37b32ea0-e803-4a3a-b899-a381442201ac",
+      "status": "OUTSIDE_SHIFT",
+      "message": "Scan is outside check-in hours",
+      "logTimeMs": 1798375215665
+    },
+    {
+      "eventId": "04c16c81-a7e0-4a20-a9b3-3ecc10609b76",
+      "deviceId": "rfid-qr-attendance-reader-01",
+      "requestId": "c01a6c77-59aa-4e49-805a-4a505aa9b9d4",
+      "status": "OUTSIDE_SHIFT",
+      "message": "Scan is outside check-in hours",
+      "logTimeMs": 1798375217045
+    },
+    {
+      "eventId": "80b7b9dc-2089-4360-a535-ad5dd113bbf8",
+      "deviceId": "rfid-qr-attendance-reader-01",
+      "requestId": "6ea62281-2621-459f-92b2-96333330493f",
+      "status": "OUTSIDE_SHIFT",
+      "message": "Scan is outside check-in hours",
+      "logTimeMs": 1798375218897
+    },
+    {
+      "eventId": "ff10b5ec-e465-4305-9120-c8bf7af4d01e",
+      "deviceId": "rfid-qr-attendance-reader-01",
+      "requestId": "1818b3a8-d14f-431e-b22d-76e51e0389ed",
+      "status": "OUTSIDE_SHIFT",
+      "message": "Scan is outside check-in hours",
+      "logTimeMs": 1798375220686
+    }
+  ],
+  "recordsOnDate": [],
+  "account": "511321204334",
+  "region": "us-east-1",
+  "checkedAt": "2026-12-27T12:40:48.607548+00:00"
+}

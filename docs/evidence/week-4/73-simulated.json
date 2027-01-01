@@ -1,0 +1,91 @@
+{
+  "mode": "direct MQTT, simulated scannedAt, no browser",
+  "events": [
+    {
+      "eventId": "w4-73-simulated-20261227-1",
+      "deviceId": "rfid-qr-attendance-reader-01",
+      "credentialType": "RFID",
+      "credentialId": "RFID-12345678",
+      "scannedAt": "2026-12-27T00:00:00Z"
+    },
+    {
+      "eventId": "w4-73-simulated-20261227-2",
+      "deviceId": "rfid-qr-attendance-reader-01",
+      "credentialType": "RFID",
+      "credentialId": "RFID-12345678",
+      "scannedAt": "2026-12-27T00:00:05Z"
+    },
+    {
+      "eventId": "w4-73-simulated-20261227-3",
+      "deviceId": "rfid-qr-attendance-reader-01",
+      "credentialType": "QR",
+      "credentialId": "https://attendance.local/qr/emp-002",
+      "scannedAt": "2026-12-27T00:02:00Z"
+    },
+    {
+      "eventId": "w4-73-simulated-20261227-4",
+      "deviceId": "rfid-qr-attendance-reader-01",
+      "credentialType": "RFID",
+      "credentialId": "RFID-56789012",
+      "scannedAt": "2026-12-27T00:03:00Z"
+    }
+  ],
+  "cloudWatch": [
+    {
+      "eventId": "w4-73-simulated-20261227-1",
+      "deviceId": "rfid-qr-attendance-reader-01",
+      "requestId": "3057a4ca-a5bf-43d5-9f0b-a95e1522d3bc",
+      "status": "ON_TIME",
+      "monthKey": "2026-12",
+      "recordKey": "emp-001#2026-12-27#MORNING",
+      "shift": "MORNING",
+      "logTimeMs": 1798375265521
+    },
+    {
+      "eventId": "w4-73-simulated-20261227-2",
+      "deviceId": "rfid-qr-attendance-reader-01",
+      "requestId": "ddd1977d-4ca2-4122-bdf0-acf4e726875f",
+      "status": "DUPLICATE",
+      "recordKey": "emp-001#2026-12-27#MORNING",
+      "logTimeMs": 1798375269928
+    },
+    {
+      "eventId": "w4-73-simulated-20261227-3",
+      "deviceId": "rfid-qr-attendance-reader-01",
+      "requestId": "e5c820ef-cb98-4ee7-abf5-93846c329880",
+      "status": "ON_TIME",
+      "monthKey": "2026-12",
+      "recordKey": "emp-002#2026-12-27#MORNING",
+      "shift": "MORNING",
+      "logTimeMs": 1798375272329
+    },
+    {
+      "eventId": "w4-73-simulated-20261227-4",
+      "deviceId": "rfid-qr-attendance-reader-01",
+      "requestId": "c0306ba3-10ff-4b0d-82a4-64939f3c9d2b",
+      "status": "INACTIVE_CREDENTIAL",
+      "message": "Credential is inactive",
+      "notificationMessageId": "6a0ed855-ddb7-5558-94a4-bbfed41c3eff",
+      "logTimeMs": 1798375275070
+    }
+  ],
+  "recordsOnDate": [
+    {
+      "recordKey": "emp-001#2026-12-27#MORNING",
+      "eventId": "w4-73-simulated-20261227-1",
+      "checkIn": "2026-12-27T07:00:00+07:00",
+      "credentialType": "RFID",
+      "status": "ON_TIME"
+    },
+    {
+      "recordKey": "emp-002#2026-12-27#MORNING",
+      "eventId": "w4-73-simulated-20261227-3",
+      "checkIn": "2026-12-27T07:02:00+07:00",
+      "credentialType": "QR",
+      "status": "ON_TIME"
+    }
+  ],
+  "account": "511321204334",
+  "region": "us-east-1",
+  "checkedAt": "2026-12-27T12:41:26.714697+00:00"
+}

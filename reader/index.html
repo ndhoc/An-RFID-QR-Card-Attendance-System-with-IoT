@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Giả lập đầu đọc RFID/QR</title>
+  <style>
+    :root { color-scheme: light; font-family: "Segoe UI", sans-serif; color: #17342c; background: #eef3ef; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 44px 20px; }
+    main { max-width: 1040px; margin: auto; }
+    .eyebrow { font-size: 12px; letter-spacing: .13em; font-weight: 700; color: #386c57; }
+    h1 { font-size: clamp(28px, 4vw, 42px); letter-spacing: -.035em; margin: 12px 0; }
+    h2 { font-size: 20px; margin-top: 0; }
+    p { line-height: 1.6; }
+    .muted { color: #52675f; }
+    .layout { display: grid; grid-template-columns: 1.1fr 1fr; gap: 24px; margin-top: 28px; }
+    .card { background: #fff; padding: 28px; border-radius: 18px; border: 1px solid #d8e3da; }
+    label { display: block; font-weight: 600; margin: 20px 0 8px; }
+    select, input, button { width: 100%; font: inherit; min-height: 48px; border-radius: 9px; }
+    input, select { padding: 10px 12px; border: 1px solid #a6baae; background: #fff; color: #17342c; }
+    button { margin-top: 24px; padding: 12px; border: 0; background: #1d6249; color: white; font-weight: 700; cursor: pointer; }
+    button:hover { background: #154b38; }
+    button:disabled { opacity: .6; cursor: wait; }
+    :focus-visible { outline: 3px solid #db9c25; outline-offset: 3px; }
+    .time { font-size: 30px; font-variant-numeric: tabular-nums; margin: 8px 0; }
+    .notice { background: #f4f6ed; border-left: 3px solid #9da76a; padding: 12px 16px; font-size: 14px; }
+    #result { overflow-wrap: anywhere; }
+    #result[data-state="error"] { color: #a32828; }
+    dl { margin: 16px 0; font-size: 14px; }
+    dt { color: #52675f; margin-top: 12px; }
+    dd { margin: 4px 0 0; font-family: Consolas, monospace; overflow-wrap: anywhere; }
+    .foot { margin-top: 24px; font-size: 14px; }
+    @media (max-width: 720px) { .layout { grid-template-columns: 1fr; } body { padding: 24px 14px; } .card { padding: 22px; } }
+  </style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">RFID / QR · TRÌNH GIẢ LẬP CỤC BỘ</div>
+  <h1>Giả lập đầu đọc điểm danh</h1>
+  <p class="muted">Chọn mã thẻ để gửi một lượt quét qua MQTT tới AWS IoT Core.</p>
+  <div class="layout">
+    <section class="card" aria-labelledby="scan-title">
+      <h2 id="scan-title">Gửi lượt quét</h2>
+      <form id="scan-form">
+        <label for="kind">Phương thức</label>
+        <select id="kind"><option value="RFID">Thẻ RFID</option><option value="QR">Mã QR</option></select>
+        <label for="sample">Nhân viên</label>
+        <select id="sample"><option value="">Nhập mã thủ công</option></select>
+        <p class="muted" role="status" id="source"></p>
+        <label for="code">Mã thẻ gửi lên hệ thống</label>
+        <input id="code" maxlength="512" required autocomplete="off" spellcheck="false">
+        <button id="submit" type="submit">Giả lập quét thẻ</button>
+      </form>
+    </section>
+    <section class="card" aria-labelledby="status-title">
+      <h2 id="status-title">Trạng thái gửi</h2>
+      <div class="muted">Giờ Việt Nam · UTC+7</div>
+      <div id="clock" class="time"></div>
+      <p id="shift" class="muted"></p>
+      <div id="result" role="status" aria-live="polite">Chưa gửi lượt quét nào trong phiên này.</div>
+      <dl id="details" hidden></dl>
+      <p class="notice">Gửi MQTT thành công chưa xác nhận điểm danh thành công. Mở web admin, DynamoDB hoặc CloudWatch để kiểm tra kết quả xử lý.</p>
+    </section>
+  </div>
+  <p class="foot muted">Ca sáng: 06:00–trước 11:00 · Ca chiều: 12:00–trước 17:00. Sau 07:05 / 13:05 tính đi muộn. Mỗi nhân viên ghi nhận lần đầu trong ngày/ca; ngày lễ theo cấu hình không ghi công.</p>
+  <p class="foot muted">Luồng trình diễn: giả lập đầu đọc → MQTT / IoT Core → Lambda → DynamoDB / SNS → tra cứu trên web admin.</p>
+</main>
+<script>
+  const kind = document.getElementById('kind');
+  const sample = document.getElementById('sample');
+  const code = document.getElementById('code');
+  const button = document.getElementById('submit');
+  const result = document.getElementById('result');
+  const details = document.getElementById('details');
+  const cards = new Map();
+  const source = document.getElementById('source');
+  function selectCard() {
+    const card = cards.get(sample.value);
+    code.value = (kind.value === 'RFID' ? card?.cardId : card?.qrCode) || '';
+    code.placeholder = card ? 'Chưa có mã cho phương thức này' : 'Nhập mã thẻ';
+  }
+  async function loadCards() {
+    source.textContent = 'Đang tải danh sách từ DynamoDB…';
+    sample.disabled = true;
+    try {
+      const response = await fetch('/api/cards', {headers: {'X-Local-Reader': '1'}});
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      for (const card of data.cards) {
+        cards.set(card.credentialKey, card);
+        const label = [card.credentialKey, card.fullName, card.active === true ? '' : '(thẻ vô hiệu hóa)'].filter(Boolean).join(' · ');
+        sample.add(new Option(label, card.credentialKey));
+      }
+      source.textContent = 'DynamoDB · ' + cards.size + ' nhân viên. Tải lại trang để cập nhật.';
+    } catch (error) {
+      source.textContent = 'Không tải được danh sách từ DynamoDB. Kiểm tra credentials Lab và tải lại trang hoặc nhập mã thủ công.';
+    } finally {
+      sample.disabled = false;
+    }
+  }
+  kind.addEventListener('change', selectCard);
+  sample.addEventListener('change', selectCard);
+  code.addEventListener('input', () => { sample.value = ''; });
+  const vnClock = new Intl.DateTimeFormat('vi-VN', {timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'});
+  function tick() {
+    const now = new Date();
+    document.getElementById('clock').textContent = vnClock.format(now);
+    const parts = Object.fromEntries(vnClock.formatToParts(now).map(p => [p.type, p.value]));
+    const hour = Number(parts.hour);
+    document.getElementById('shift').textContent = hour >= 6 && hour < 11 ? 'Trong khung ca sáng' : hour >= 12 && hour < 17 ? 'Trong khung ca chiều' : 'Ngoài giờ nhận điểm danh — Lambda sẽ không ghi công.';
+  }
+  tick(); setInterval(tick, 1000);
+  if (location.protocol === 'file:') {
+    button.disabled = true;
+    result.textContent = 'Chạy reader/local_server.py rồi mở http://127.0.0.1:8765. Mở trực tiếp file HTML chỉ xem được giao diện.';
+  } else {
+    loadCards();
+  }
+  document.getElementById('scan-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!code.value.trim() || button.disabled) return;
+    button.disabled = true;
+    button.textContent = 'Đang gửi…';
+    result.dataset.state = '';
+    result.textContent = 'Đang chờ reader gửi MQTT…';
+    details.hidden = true;
+    details.replaceChildren();
+    try {
+      const response = await fetch('/api/scan', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({credentialType: kind.value, credentialId: code.value.trim()})
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Không đọc được kết quả gửi.');
+      result.textContent = 'Đã gửi MQTT. Hãy đối chiếu kết quả điểm danh trên AWS.';
+      for (const [label, value] of [['Mã sự kiện', data.event.eventId], ['Thiết bị', data.event.deviceId], ['Phương thức', data.event.credentialType], ['Mã thẻ', data.event.credentialId], ['Thời gian gửi (UTC)', data.event.scannedAt]]) {
+        const dt = document.createElement('dt'); dt.textContent = label;
+        const dd = document.createElement('dd'); dd.textContent = value;
+        details.append(dt, dd);
+      }
+      details.hidden = false;
+    } catch (error) {
+      result.dataset.state = 'error';
+      result.textContent = error instanceof TypeError ? 'Mất kết nối với chương trình Python. Kiểm tra terminal và AWS trước khi gửi lại.' : error.message;
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Giả lập quét thẻ';
+    }
+  });
+</script>
+</body>
+</html>
