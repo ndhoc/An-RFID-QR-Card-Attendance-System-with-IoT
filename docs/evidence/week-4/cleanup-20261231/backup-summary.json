@@ -1,0 +1,90 @@
+{
+  "account": "511321204334",
+  "region": "us-east-1",
+  "startedAt": "2026-12-31T14:24:24.984464+00:00",
+  "finishedAt": "2026-12-31T14:25:40.172469+00:00",
+  "mode": "READ ONLY BACKUP",
+  "tableCounts": {
+    "AttendanceCredentials": 5,
+    "AttendanceRecords": 48,
+    "w1-attendance-test": 1
+  },
+  "s3Counts": {
+    "rfid-qr-attendance-reports": 5,
+    "w1-attendance-test": 1
+  },
+  "logCounts": {
+    "/aws/lambda/rfid-qr-attendance-processor": 495,
+    "/aws/lambda/rfid-qr-admin-api": 424,
+    "/aws/lambda/rfid-qr-monthly-report": 57,
+    "/aws/lambda/w1-attendance-test": 284
+  },
+  "lambdaPackages": 4,
+  "manifest": [
+    {
+      "path": "aws-backup.json",
+      "size": 639713,
+      "sha256": "64bad1f04610223471a81b6720f95575c352436cd4c05af49c7b040e1711f617"
+    },
+    {
+      "path": "project-source-and-evidence.zip",
+      "size": 55448633,
+      "sha256": "8c26db9d4f4e537d4a7bbb5f10cc5e0c9b8b703cec358145607a747328d28a42"
+    },
+    {
+      "path": "lambda\\rfid-qr-admin-api.zip",
+      "size": 2612,
+      "sha256": "08bc398f321514cb16872db8f4e9a37b321a90b29a834a0cddeef492cfc95977"
+    },
+    {
+      "path": "lambda\\rfid-qr-attendance-processor.zip",
+      "size": 3388,
+      "sha256": "c99b1a91a63b7ae2f1d6eaec942fef602d3e2c2ce4298c901cf618986b3704f9"
+    },
+    {
+      "path": "lambda\\rfid-qr-monthly-report.zip",
+      "size": 2320,
+      "sha256": "e420da348399eeb6b3a53b96491a1444246955b75ab013658f0f917590e299f4"
+    },
+    {
+      "path": "lambda\\w1-attendance-test.zip",
+      "size": 810,
+      "sha256": "fde98a58efee0eec75ddcf679f5a9f8af4248e049a64e02d6de385a3b5ed6846"
+    },
+    {
+      "path": "s3\\rfid-qr-attendance-reports\\0000.bin",
+      "size": 44832,
+      "sha256": "3a2680f42a158a8a4612f139a6a37ee7ab6b3277500054ff2929427592e5c17a"
+    },
+    {
+      "path": "s3\\rfid-qr-attendance-reports\\0001.bin",
+      "size": 28899,
+      "sha256": "6533f9c88c3534d64eebd7847016b5a4b9dc3c49ed73b07449a65f323ae2cca2"
+    },
+    {
+      "path": "s3\\rfid-qr-attendance-reports\\0002.bin",
+      "size": 73,
+      "sha256": "dfcb5a058e6d5a3404223b8c5d82e4c6c3f4584922ef64bac390f609339c8bc2"
+    },
+    {
+      "path": "s3\\rfid-qr-attendance-reports\\0003.bin",
+      "size": 260,
+      "sha256": "e5fe345867dc92de3488f03a991bd08729f68e7f693c6892220e77942fc85dee"
+    },
+    {
+      "path": "s3\\rfid-qr-attendance-reports\\0004.bin",
+      "size": 2223,
+      "sha256": "bbd48380a587e532dcfcce0238e102af63945106c8f8d3d9acbcab728cfa109c"
+    },
+    {
+      "path": "s3\\w1-attendance-test\\0000.bin",
+      "size": 31,
+      "sha256": "1aa24c8d768ec9dafb45ebe948af71823536135669118611e302f92be7a8ec2f"
+    }
+  ],
+  "limitations": [
+    "Local backup, not a remote backup.",
+    "Cognito password hashes/tokens are not exportable.",
+    "Reads occur sequentially; this is not an atomic snapshot."
+  ]
+}

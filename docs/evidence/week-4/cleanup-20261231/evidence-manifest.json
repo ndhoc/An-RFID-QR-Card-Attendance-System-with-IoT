@@ -1,0 +1,72 @@
+[
+  {
+    "file": "00-dynamodb-before.jpg",
+    "bytes": 87424,
+    "sha256": "9bcbb3b5659a819ad5190bbba7acaf7bffee5f1bd49b005a9313a38cc6aa99aa"
+  },
+  {
+    "file": "01-dynamodb-after.jpg",
+    "bytes": 70606,
+    "sha256": "94fd170ebc2f565366806135222df9b085a271900959bbe5cf04c64ecf96dc78"
+  },
+  {
+    "file": "02-s3-after.jpg",
+    "bytes": 96177,
+    "sha256": "7513ecac4c2a53961022f04259651d7a36efe87c8627241ad9231021cc55f059"
+  },
+  {
+    "file": "03-lambda-after.jpg",
+    "bytes": 105964,
+    "sha256": "9f7349f66116959f4fe3dfbb6356aa79d6ffb5409f6cac76701cd666c0d68f8a"
+  },
+  {
+    "file": "04-api-gateway-after.jpg",
+    "bytes": 62645,
+    "sha256": "067c9b4d9def0355f10a9c0b4e1e5d8bfc286756fa2a8bc2d0d43b1b28f58568"
+  },
+  {
+    "file": "05-iot-rules-after.jpg",
+    "bytes": 71891,
+    "sha256": "d79fabd2d1456001f63d958aefdef642ea1fa06e195fc70a9ba15fc50afe0079"
+  },
+  {
+    "file": "06-iot-things-after.jpg",
+    "bytes": 82461,
+    "sha256": "f58f5883945901d17e4787b7fd515a823b1e8dc68fb10ae73d868d83fe1b7d59"
+  },
+  {
+    "file": "07-cognito-after.jpg",
+    "bytes": 125421,
+    "sha256": "18b5acf5b62ef7fdcaaf1fcab6671d5e8ace7acc7df207fca8de890d57dc97d7"
+  },
+  {
+    "file": "08-sns-after.jpg",
+    "bytes": 61652,
+    "sha256": "9faa5cadfb6e58a0dde3658b89105a94a2c175f95db86bedf408344dee429814"
+  },
+  {
+    "file": "09-cloudwatch-after.jpg",
+    "bytes": 97887,
+    "sha256": "12feebc0bff7f7799fb4179e14dca3ff0b719f026dc66c88be1bfa042d35c88d"
+  },
+  {
+    "file": "actions.json",
+    "bytes": 11871,
+    "sha256": "034be7e0b031f969e0523356cb921566f8cebd6f89c3aa2aeb5355cc85339822"
+  },
+  {
+    "file": "backup-summary.json",
+    "bytes": 2936,
+    "sha256": "7ba0255d3417d964db10362b1fea00b08193f2f721beb17d0a9ef38de8de18d8"
+  },
+  {
+    "file": "README.md",
+    "bytes": 5144,
+    "sha256": "801b3a4c84a6c7565aed04d0f54f284a6d1c6e6853f0f078f75890dfdf349c08"
+  },
+  {
+    "file": "verification.json",
+    "bytes": 4022,
+    "sha256": "e0c6fb0630d9a5bf041090361254b8f884dc2e376d31a62181ebde8bae502b6e"
+  }
+]

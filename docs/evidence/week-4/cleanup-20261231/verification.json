@@ -1,0 +1,154 @@
+{
+  "account": "511321204334",
+  "region": "us-east-1",
+  "checkedAt": "2026-12-31T14:28:23.072378+00:00",
+  "resources": [
+    {
+      "service": "dynamodb",
+      "resource": "AttendanceCredentials",
+      "status": "ABSENT",
+      "errorCode": "ResourceNotFoundException"
+    },
+    {
+      "service": "dynamodb",
+      "resource": "AttendanceRecords",
+      "status": "ABSENT",
+      "errorCode": "ResourceNotFoundException"
+    },
+    {
+      "service": "dynamodb",
+      "resource": "w1-attendance-test",
+      "status": "ABSENT",
+      "errorCode": "ResourceNotFoundException"
+    },
+    {
+      "service": "lambda",
+      "resource": "rfid-qr-attendance-processor",
+      "status": "ABSENT",
+      "errorCode": "ResourceNotFoundException"
+    },
+    {
+      "service": "lambda",
+      "resource": "rfid-qr-admin-api",
+      "status": "ABSENT",
+      "errorCode": "ResourceNotFoundException"
+    },
+    {
+      "service": "lambda",
+      "resource": "rfid-qr-monthly-report",
+      "status": "ABSENT",
+      "errorCode": "ResourceNotFoundException"
+    },
+    {
+      "service": "lambda",
+      "resource": "w1-attendance-test",
+      "status": "ABSENT",
+      "errorCode": "ResourceNotFoundException"
+    },
+    {
+      "service": "s3",
+      "resource": "rfid-qr-attendance-reports",
+      "status": "ABSENT",
+      "errorCode": "NoSuchBucket"
+    },
+    {
+      "service": "s3",
+      "resource": "w1-attendance-test",
+      "status": "ABSENT",
+      "errorCode": "NoSuchBucket"
+    },
+    {
+      "service": "apigatewayv2",
+      "resource": "audc29xgqb",
+      "status": "ABSENT",
+      "errorCode": "NotFoundException"
+    },
+    {
+      "service": "apigatewayv2",
+      "resource": "bj129tp8oc",
+      "status": "ABSENT",
+      "errorCode": "NotFoundException"
+    },
+    {
+      "service": "iot",
+      "resource": "attendance_scans_to_lambda",
+      "status": "ABSENT",
+      "verificationMethod": "ListTopicRules, all pages"
+    },
+    {
+      "service": "iot",
+      "resource": "w1_attendance_test",
+      "status": "ABSENT",
+      "verificationMethod": "ListTopicRules, all pages"
+    },
+    {
+      "service": "iot",
+      "resource": "rfid-qr-attendance-reader-01",
+      "status": "ABSENT",
+      "errorCode": "ResourceNotFoundException"
+    },
+    {
+      "service": "iot",
+      "resource": "ffd0bff16ca91b5da2b305fcbb00d84b17e3d1623c314e4380254ea56859f97b",
+      "status": "ABSENT",
+      "errorCode": "ResourceNotFoundException"
+    },
+    {
+      "service": "iot",
+      "resource": "rfid-qr-attendance-reader-policy",
+      "status": "ABSENT",
+      "errorCode": "ResourceNotFoundException"
+    },
+    {
+      "service": "cognito-idp",
+      "resource": "us-east-1_TwVO3CUx4",
+      "status": "ABSENT",
+      "errorCode": "ResourceNotFoundException"
+    },
+    {
+      "service": "sns",
+      "resource": "arn:aws:sns:us-east-1:511321204334:rfid-qr-attendance-late-alerts",
+      "status": "ABSENT",
+      "errorCode": "NotFound"
+    },
+    {
+      "service": "sns",
+      "resource": "arn:aws:sns:us-east-1:511321204334:w1-attendance-report",
+      "status": "ABSENT",
+      "errorCode": "NotFound"
+    },
+    {
+      "service": "logs",
+      "resource": "/aws/lambda/rfid-qr-attendance-processor",
+      "status": "ABSENT"
+    },
+    {
+      "service": "logs",
+      "resource": "/aws/lambda/rfid-qr-admin-api",
+      "status": "ABSENT"
+    },
+    {
+      "service": "logs",
+      "resource": "/aws/lambda/rfid-qr-monthly-report",
+      "status": "ABSENT"
+    },
+    {
+      "service": "logs",
+      "resource": "/aws/lambda/w1-attendance-test",
+      "status": "ABSENT"
+    }
+  ],
+  "shared": {
+    "LabRole": {
+      "status": "PRESENT",
+      "arn": "arn:aws:iam::511321204334:role/LabRole"
+    },
+    "DefaultVPC": {
+      "status": "PRESENT",
+      "ids": [
+        "vpc-0bda5ccd0eab34c06"
+      ]
+    }
+  },
+  "allAbsent": true
+}
